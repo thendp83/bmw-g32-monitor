@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080c11">
+<meta name="description" content="BMW G32 620d (B47) · vLinker BM 4.0 Web Bluetooth 진단 콘솔 (1단계 읽기 전용)">
+<title>G32 620d 진단 콘솔 · 1단계</title>
+<style>
+  :root{
+    --bg:#080c11; --bg2:#0b1118; --card:#121a23; --card2:#16202b;
+    --line:#243140; --line2:#2f4054;
+    --txt:#e8eff7; --dim:#8ea3b8; --dim2:#6b8098;
+    --accent:#38bdf8; --accent2:#1c69d4; --bmw:#1c69d4;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  button,input,select,textarea{font-family:inherit}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1100px 520px at 50% -260px,#12283a 0%,var(--bg) 62%);
+    color:var(--txt); font-size:16px; line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%; min-height:100vh;
+    padding-bottom:32px;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 14px}
+
+  /* header */
+  .app-head{
+    position:sticky; top:0; z-index:20;
+    backdrop-filter:blur(14px); background:rgba(8,12,17,.82);
+    border-bottom:1px solid var(--line);
+  }
+  .head-in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;max-width:1180px;margin:0 auto}
+  .brand{display:flex;gap:11px;align-items:center;min-width:0}
+  .logo{
+    width:44px;height:44px;flex:0 0 44px;border-radius:13px;
+    background:linear-gradient(140deg,#1c69d4,#38bdf8 65%,#a5f3fc);
+    color:#04121f;font-weight:800;font-size:15px;letter-spacing:.5px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(28,105,212,.35);
+  }
+  .brand h1{margin:0;font-size:17px;font-weight:750;letter-spacing:-.2px;white-space:nowrap}
+  .brand p{margin:1px 0 0;font-size:11.5px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:600;color:var(--dim);
+    background:#111a23;border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;
+  }
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#3b4b5e;flex:0 0 7px}
+  .chip[data-state="ok"]{color:#bdf5df;border-color:#1f5c47;background:#0d211b}
+  .chip[data-state="ok"]::before{background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.8)}
+  .chip[data-state="warn"]{color:#fde9b8;border-color:#614a12;background:#241c07}
+  .chip[data-state="warn"]::before{background:var(--warn)}
+  .chip[data-state="bad"]{color:#fecaca;border-color:#5e2323;background:#240f0f}
+  .chip[data-state="bad"]::before{background:var(--bad)}
+  .chip[data-state="run"]{color:#c7ecff;border-color:#1d4f6b;background:#0b1c26}
+  .chip[data-state="run"]::before{background:var(--accent);animation:pulse 1.1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* tabs */
+  .tabs{
+    display:flex;gap:8px;overflow-x:auto;padding:10px 14px;
+    position:sticky;top:65px;z-index:19;
+    background:linear-gradient(180deg,rgba(8,12,17,.96),rgba(8,12,17,.86));
+    border-bottom:1px solid var(--line);
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto;appearance:none;cursor:pointer;
+    background:#111a23;border:1px solid var(--line);color:var(--dim);
+    border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:650;
+    min-height:44px;transition:.15s;
+  }
+  .tab:hover{color:var(--txt);border-color:var(--line2)}
+  .tab.active{
+    background:linear-gradient(150deg,#1c69d4,#2b8fe0);color:#fff;border-color:transparent;
+    box-shadow:0 4px 14px rgba(28,105,212,.35);
+  }
+
+  /* panes */
+  .pane{display:none;padding:16px 14px 8px;max-width:1180px;margin:0 auto}
+  .pane.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+  .grid.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--card),var(--card2));
+    border:1px solid var(--line);border-radius:var(--r);padding:16px;
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset;
+  }
+  .card h2{
+    margin:0 0 4px;font-size:15px;font-weight:750;letter-spacing:-.1px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card h2 .tagm{
+    font-size:10.5px;font-weight:800;letter-spacing:.4px;
+    color:#9fd6ff;background:#0e2434;border:1px solid #1d425a;
+    padding:2px 7px;border-radius:6px;
+  }
+  .card .sub{margin:0 0 12px;font-size:12.5px;color:var(--dim2);line-height:1.45}
+  .card h3{margin:16px 0 8px;font-size:13px;color:var(--dim);font-weight:700;letter-spacing:.2px}
+
+  .btn{
+    appearance:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:46px;padding:0 18px;border-radius:12px;
+    border:1px solid var(--line2);background:#18222d;color:var(--txt);
+    font-size:14.5px;font-weight:650;font-family:inherit;transition:.13s;
+  }
+  .btn:hover{background:#1e2b38;border-color:#3b5065}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  .btn.primary{
+    background:linear-gradient(150deg,#1c69d4,#2f9ae8);border-color:transparent;color:#fff;
+    box-shadow:0 5px 18px rgba(28,105,212,.32);
+  }
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent}
+  .btn.sm{min-height:38px;padding:0 13px;font-size:13px;border-radius:10px}
+  .btn.danger{color:#fecaca;border-color:#5e2323;background:#1e1010}
+  .row{display:flex;flex-wrap:wrap;gap:9px}
+  .row.between{justify-content:space-between}
+
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;margin:0}
+  .kv dt{color:var(--dim2);white-space:nowrap}
+  .kv dd{margin:0;color:var(--txt);word-break:break-all}
+
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11.5px;font-weight:700;color:var(--dim2);letter-spacing:.3px;text-transform:uppercase}
+  select,input[type=text]{
+    appearance:none;font-family:inherit;font-size:14.5px;color:var(--txt);
+    background:#0e1620;border:1px solid var(--line2);border-radius:10px;
+    padding:11px 12px;min-height:46px;width:100%;
+  }
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
+  input[type=text]:focus,select:focus{outline:2px solid #2b7fc4;outline-offset:1px}
+
+  .note{
+    font-size:12.5px;color:var(--dim);background:#0d151d;border:1px solid var(--line);
+    border-left:3px solid #2b6f9e;border-radius:10px;padding:10px 12px;line-height:1.55;
+  }
+  .note b{color:#bcd8ec}
+  .note.warn{border-left-color:var(--warn);background:#1a1508}
+  .note.bad{border-left-color:var(--bad);background:#1d0f0f}
+
+  /* steps */
+  .steps{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .step{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:7px 10px;border-radius:9px;background:#0e1620;border:1px solid #1c2733}
+  .step .sd{width:9px;height:9px;border-radius:50%;background:#3b4b5e;flex:0 0 9px}
+  .step .sc{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#9fd6ff;min-width:58px}
+  .step .sn{color:var(--dim2);font-size:12px;margin-left:auto;text-align:right;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .step[data-s="ok"]{border-color:#1f5c47}
+  .step[data-s="ok"] .sd{background:var(--ok);box-shadow:0 0 7px rgba(52,211,153,.7)}
+  .step[data-s="warn"]{border-color:#5b4712}
+  .step[data-s="warn"] .sd{background:var(--warn)}
+  .step[data-s="fail"]{border-color:#5e2323}
+  .step[data-s="fail"] .sd{background:var(--bad)}
+  .step[data-s="run"] .sd{background:var(--accent);animation:pulse .9s infinite}
+
+  /* big readouts */
+  .big{font-family:ui-monospace,Menlo,monospace;font-size:56px;font-weight:700;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+  .big small{font-size:22px;font-weight:600;letter-spacing:0;color:var(--dim);margin-left:3px}
+  .metric{display:flex;flex-direction:column;gap:6px}
+  .metric .lbl{font-size:11.5px;font-weight:700;letter-spacing:.5px;color:var(--dim2);text-transform:uppercase}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#0e1620;border:1px solid var(--line);color:var(--dim)}
+  .pill.ok{color:#bdf5df;border-color:#1f5c47;background:#0d211b}
+  .pill.warn{color:#fde9b8;border-color:#614a12;background:#241c07}
+  .pill.bad{color:#fecaca;border-color:#5e2323;background:#240f0f}
+
+  /* bar */
+  .track{height:10px;border-radius:999px;background:#0c141c;border:1px solid var(--line);overflow:hidden}
+  .fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#1c69d4,#38bdf8);transition:width .18s}
+
+  /* tables */
+  .tw{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#0c131a;max-width:100%}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:9px 11px;text-align:left;border-bottom:1px solid #1a242f;white-space:nowrap}
+  th{
+    position:sticky;top:0;background:#101a24;font-size:11px;letter-spacing:.4px;
+    text-transform:uppercase;color:var(--dim2);font-weight:800;z-index:1;
+  }
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#101a24}
+  td.wrapcell{white-space:normal;word-break:break-all;min-width:180px}
+  td .dim{color:var(--dim2)}
+
+  /* log */
+  #log{
+    height:44vh;min-height:220px;overflow:auto;background:#070c11;
+    border:1px solid var(--line);border-radius:12px;padding:8px 6px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;
+  }
+  .ln{display:flex;gap:8px;padding:2px 6px;border-radius:6px;word-break:break-all}
+  .ln .ts{color:#41566b;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .ln .tag{flex:0 0 30px;font-weight:700;font-size:11px;padding-top:1px}
+  .ln .msg{white-space:pre-wrap;flex:1}
+  .ln.tx .tag{color:#5cabf0}
+  .ln.tx .msg{color:#cfe6fb}
+  .ln.rx .tag{color:#4ade80}
+  .ln.rx .msg{color:#cfeeff}
+  .ln.info .tag{color:#6b8098}
+  .ln.info .msg{color:#8ea3b8}
+  .ln.ok .tag{color:#34d399}
+  .ln.ok .msg{color:#a7f3d0}
+  .ln.err .tag{color:#f87171}
+  .ln.err .msg{color:#fecaca}
+  .ln.raw .tag{color:#475569}
+  .ln.raw .msg{color:#5b7285;font-size:11.5px}
+
+  .chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--dim);cursor:pointer;user-select:none;min-height:42px}
+  .chk input{
+    appearance:none;width:22px;height:22px;border-radius:7px;border:1.5px solid #33465b;
+    background:#0e1620;display:inline-block;position:relative;flex:0 0 22px;cursor:pointer;margin:0;
+  }
+  .chk input:checked{background:linear-gradient(150deg,#1c69d4,#38bdf8);border-color:transparent}
+  .chk input:checked::after{
+    content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;
+    border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg);
+  }
+
+  .didchips{display:flex;flex-wrap:wrap;gap:8px}
+  .didchip{
+    cursor:pointer;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;
+    background:#0e1620;border:1px solid var(--line2);color:var(--dim);
+    padding:7px 11px;border-radius:9px;min-height:38px;
+  }
+  .didchip:hover{color:var(--txt);border-color:#3f5a73}
+
+  .mono-val{font-family:ui-monospace,Menlo,monospace;font-size:15px;word-break:break-all;color:#cfe6fb}
+  .placeholder{color:#4b5f74}
+  .badge2{font-size:11px;font-weight:800;letter-spacing:.4px;padding:3px 8px;border-radius:6px;background:#12212e;color:#9fd6ff;border:1px solid #1d425a}
+
+  footer{max-width:1180px;margin:22px auto 0;padding:0 16px;color:#54697f;font-size:12px;line-height:1.6}
+
+  #toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+    background:#12202c;border:1px solid var(--line2);color:var(--txt);
+    padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+    transition:.22s;z-index:60;max-width:88vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.ok{border-color:#1f5c47}
+  #toast.warn{border-color:#614a12}
+  #toast.bad{border-color:#5e2323}
+
+  @media (max-width:560px){
+    .big{font-size:44px}
+    .brand p{display:none}
+    .tabs{top:61px}
+    .pane{padding:12px 10px 6px}
+    .card{padding:13px;border-radius:14px}
+  }
+</style>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="head-in">
+    <div class="brand">
+      <div class="logo">G32</div>
+      <div>
+        <h1>620d 진단 콘솔</h1>
+        <p>BMW G32 620d (B47) · vLinker BM 4.0 · Web Bluetooth · 1단계 읽기 전용</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="ch-conn" data-state="dim">미연결</span>
+      <span class="chip" id="ch-adapter">어댑터 —</span>
+      <span class="chip" id="ch-volt">전압 —</span>
+      <span class="chip" id="ch-proto">프로토콜 —</span>
+      <span class="chip" id="ch-count">로그 0</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="connect" type="button">연결</button>
+  <button class="tab" data-tab="basic" type="button">기본 진단</button>
+  <button class="tab" data-tab="scan" type="button">DID 스캔</button>
+  <button class="tab" data-tab="monitor" type="button">모니터</button>
+  <button class="tab" data-tab="console" type="button">콘솔 · 로그</button>
+</nav>
+
+<!-- ============================ 연결 ============================ -->
+<section class="pane active" data-pane="connect">
+  <div class="grid">
+    <div class="card">
+      <h2>어댑터 연결</h2>
+      <p class="sub">vLinker BM 4.0을 OBD 포트에 꽂고, 시동을 ACC 또는 ON으로 올린 뒤 연결하세요.</p>
+
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn primary" id="btn-connect" type="button">vLinker 검색 · 연결</button>
+        <button class="btn ghost" id="btn-connect-all" type="button">모든 BLE 기기</button>
+        <button class="btn" id="btn-disconnect" type="button" disabled>연결 해제</button>
+      </div>
+
+      <dl class="kv">
+        <dt>기기</dt><dd id="conn-device" class="mono">—</dd>
+        <dt>서비스</dt><dd id="conn-service" class="mono">—</dd>
+        <dt>특성</dt><dd id="conn-chars" class="mono">—</dd>
+      </dl>
+
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="btn-init" type="button">초기화 시퀀스 실행</button>
+      </div>
+      <div class="steps" id="init-list"></div>
+
+      <div class="note warn" style="margin-top:14px">
+        <b>HTTPS 필요</b> — Web Bluetooth는 <b>https://</b> 또는 <b>localhost</b>에서만 동작합니다.
+        파일을 그냥 열면(<span class="mono">file://</span>) 연결 버튼이 차단됩니다. GitHub Pages 같은 https 호스팅으로 열어 주세요.
+        안드로이드 크롬에서는 블루투스 권한과 함께 <b>위치 권한</b>도 허용해야 기기 검색이 됩니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>통신 설정</h2>
+      <p class="sub">처음에는 기본값 그대로 두세요. 연결 문제가 있을 때만 바꿉니다.</p>
+
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+        <div class="field">
+          <label for="sel-target">대상 ECU / 주소</label>
+          <select id="sel-target">
+            <option value="std">표준 7E0 → 7E8 (OBD)</option>
+            <option value="dde">BMW DDE 6F1 → 6F9</option>
+            <option value="ddecea">DDE 6F1 + ATCEA 12</option>
+            <option value="dde12">DDE 6F1 + 수동 12 접두</option>
+            <option value="all">전체 수신 (필터 해제)</option>
+          </select>
+          <span style="font-size:11.5px;color:var(--dim2)">VIN·전압·고장코드는 <b>표준 7E0</b>에서 가장 잘 읽힙니다.</span>
+        </div>
+        <div class="field">
+          <label for="sel-chunk">BLE 청크</label>
+          <select id="sel-chunk">
+            <option value="20">20 바이트 (안전)</option>
+            <option value="64">64 바이트</option>
+            <option value="128">128 바이트</option>
+            <option value="200">200 바이트</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sel-write">쓰기 방식</label>
+          <select id="sel-write">
+            <option value="auto">자동</option>
+            <option value="noresp">응답 없이</option>
+            <option value="write">응답 확인하며 쓰기</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sel-timeout">응답 타임아웃</label>
+          <select id="sel-timeout">
+            <option value="1200">1.2초 (빠름)</option>
+            <option value="2000" selected>2초</option>
+            <option value="3000">3초</option>
+            <option value="5000">5초 (느림)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:14px">
+        <b>안전 원칙</b> — 이 앱은 <b>읽기 전용</b>입니다. ECU 쓰기(<span class="mono">2E</span>),
+        루틴 제어(<span class="mono">31</span>), 고장코드 삭제(<span class="mono">04</span>)는 넣지 않았습니다.
+        배터리 등록·DPF 강제 재생은 2~3단계에서 별도로 다룹니다.
+      </div>
+
+      <div class="note" style="margin-top:10px">
+        <b>확장 주소</b> — <span class="mono">ATCEA</span>는 어댑터 펌웨어에 따라 <span class="mono">?</span>로 거절될 수 있습니다.
+        그때는 <b>“수동 12 접두”</b> 모드가 같은 역할을 합니다(요청 앞에 <span class="mono">12</span>를 붙여 전송).
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>이 앱으로 하는 일 <span class="tagm">1단계</span></h2>
+      <p class="sub">오늘 목표는 값을 “맞히는” 게 아니라, 차에서 나오는 <b>응답을 최대한 모으는 것</b>입니다.</p>
+      <div class="steps">
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">1</span><span>어댑터 연결 + 초기화 (ATZ → ATSP6)</span></div>
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">2</span><span>배터리 전압 · VIN · 고장코드 읽기</span></div>
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">3</span><span>DDE DID 후보 범위 스캔 (F1xx / 40xx / 41xx / 58xx / D0xx)</span></div>
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">4</span><span>로그 전체 복사 → 공유</span></div>
+        <div class="step"><span class="sd"></span><span class="sc">2단계</span><span>받은 로그로 620d 전용 DPF·배터리 수식과 UI 확정</span></div>
+      </div>
+      <div class="note" style="margin-top:12px">
+        스캔은 <b>읽기(22 XX XX)</b>만 합니다. 차에 부담이 없는 조회 명령이라 여러 번 돌려도 안전합니다.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 기본 진단 ============================ -->
+<section class="pane" data-pane="basic">
+  <div class="grid two">
+    <div class="card">
+      <h2>배터리 전압 <span class="tagm">ATRV</span></h2>
+      <p class="sub">엔진 OFF에서는 12.4V 이상이면 양호, 시동이 걸린 상태에서는 13.5~14.5V가 정상입니다.</p>
+      <div class="metric">
+        <div class="lbl">현재 전압</div>
+        <div class="big" id="volt-value">—<small>V</small></div>
+        <div><span class="pill" id="volt-label">측정 전</span></div>
+        <div class="mono" id="volt-note" style="font-size:12.5px;color:var(--dim2)">&nbsp;</div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="btn-volt" type="button">한 번 읽기</button>
+        <button class="btn" id="btn-volt-10" type="button">10초 측정 (최소·최대)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>차대번호 <span class="tagm">VIN</span></h2>
+      <p class="sub">모드 09·02로 먼저 읽고, 실패하면 UDS <span class="mono">22 F1 90</span>으로 다시 시도합니다.</p>
+      <div class="mono-val" id="vin-value" style="font-size:22px;letter-spacing:1px">—</div>
+      <div id="vin-meta" style="margin-top:8px;font-size:13px;color:var(--dim2)">&nbsp;</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="btn-vin" type="button">VIN 읽기</button>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>고장코드 <span class="tagm">03 · 19 02 FF</span></h2>
+      <p class="sub">일반 OBD(03)와 UDS(19 02 FF)를 모두 읽어 합칩니다. 삭제는 1단계에서 <b>비활성</b>입니다.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn primary" id="btn-dtc" type="button">고장코드 조회</button>
+        <span class="pill" id="dtc-summary">아직 조회 안 함</span>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>코드</th><th>상태</th><th>ECU</th><th>출처</th></tr></thead>
+          <tbody id="dtc-body"><tr><td colspan="4" class="dim">조회 결과가 여기에 나옵니다.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>한 번에 확인</h2>
+      <p class="sub">전압 → VIN → 고장코드를 순서대로 읽습니다. 첫 세팅 뒤 한 번씩 눌러 두세요.</p>
+      <div class="row">
+        <button class="btn" id="btn-basic-all" type="button">전체 실행</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ DID 스캔 ============================ -->
+<section class="pane" data-pane="scan">
+  <div class="grid">
+    <div class="card">
+      <h2>스캔 범위</h2>
+      <p class="sub" id="scan-target-note">대상: 표준 7E0 → 7E8</p>
+      <div id="preset-list" style="display:flex;flex-direction:column;gap:2px"></div>
+
+      <h3>사용자 범위</h3>
+      <label class="chk" for="chk-custom"><input type="checkbox" id="chk-custom"> 직접 범위 추가</label>
+      <div class="row" style="margin-top:6px">
+        <div class="field" style="flex:1 1 120px">
+          <label for="did-from">시작</label>
+          <input type="text" id="did-from" value="4A00" inputmode="text" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field" style="flex:1 1 120px">
+          <label for="did-to">끝</label>
+          <input type="text" id="did-to" value="4AFF" inputmode="text" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+        <div class="field">
+          <label for="scan-timeout">DID당 타임아웃</label>
+          <select id="scan-timeout">
+            <option value="250">250ms (빠름)</option>
+            <option value="400" selected>400ms</option>
+            <option value="800">800ms (느림)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <label class="chk" for="chk-append"><input type="checkbox" id="chk-append" checked> 이전 결과 유지</label>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:12px" id="scan-est">—</div>
+
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="btn-scan" type="button">스캔 시작</button>
+        <button class="btn danger" id="btn-scan-stop" type="button" disabled>중지</button>
+      </div>
+
+      <div class="track" style="margin-top:14px"><div class="fill" id="scan-bar"></div></div>
+      <div class="mono" id="scan-stat" style="font-size:12.5px;color:var(--dim2);margin-top:6px">0 / 0</div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>스캔 결과 <span class="badge2" id="scan-hit-count">0건</span></h2>
+      <p class="sub">긍정 응답(62 …)만 모읍니다. <b>2단계에서 이 표가 DPF·배터리 값의 근거가 됩니다.</b></p>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn sm" id="btn-scan-copy" type="button">결과 복사</button>
+        <button class="btn sm" id="btn-scan-csv" type="button">CSV 복사</button>
+        <button class="btn sm ghost" id="btn-scan-clear" type="button">결과 지우기</button>
+      </div>
+      <div class="tw" style="max-height:52vh">
+        <table>
+          <thead><tr><th>DID</th><th>의미</th><th>ECU</th><th>길이</th><th>데이터 (HEX)</th><th>ASCII</th></tr></thead>
+          <tbody id="scan-body"><tr><td colspan="6" class="dim">아직 스캔 결과가 없습니다.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>DID 하나만 읽기</h2>
+      <p class="sub">스캔 전에 특정 DID가 응답하는지 빠르게 확인할 때 씁니다.</p>
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:0 0 160px">
+          <label for="did-input">DID</label>
+          <input type="text" id="did-input" value="F190" class="mono" spellcheck="false" autocomplete="off">
+        </div>
+        <button class="btn primary" id="btn-did-read" type="button">읽기</button>
+      </div>
+      <div class="didchips" style="margin-top:12px" id="quick-dids"></div>
+      <div class="mono-val" id="did-out" style="margin-top:12px;color:var(--dim2)">—</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 모니터 ============================ -->
+<section class="pane" data-pane="monitor">
+  <div class="grid">
+    <div class="card">
+      <h2>1단계 수집 현황 <span class="badge2" id="monitor-total">0/8</span></h2>
+      <p class="sub">2단계로 넘어가려면 아래 항목이 채워져야 합니다.</p>
+      <div class="steps" id="monitor-check"></div>
+    </div>
+
+    <div class="card">
+      <h2>누적 수치</h2>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+        <div class="metric"><div class="lbl">조회한 DID</div><div class="big" style="font-size:34px" id="m-scan">0</div></div>
+        <div class="metric"><div class="lbl">응답</div><div class="big" style="font-size:34px;color:#7ee0b8" id="m-hit">0</div></div>
+        <div class="metric"><div class="lbl">로그</div><div class="big" style="font-size:34px;color:#8ec5ea" id="m-log">0</div></div>
+      </div>
+      <div class="note" style="margin-top:14px">
+        응답이 0건이면 대개 <b>대상 주소</b>가 맞지 않거나 <b>시동이 꺼져</b> 있습니다.
+        연결 탭에서 대상 ECU를 바꿔 다시 스캔해 보세요.
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>2단계에서 채울 값 <span class="tagm">미확정</span></h2>
+      <p class="sub">BimmerLink가 쓰는 정확한 DID는 공개돼 있지 않습니다. 지금은 “어느 DID가 응답하는지”만 모으고, 2단계에서 값의 단위와 수식을 확정합니다.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>항목</th><th>출처</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr><td>배터리 전압</td><td class="mono">ATRV</td><td><span class="pill ok">1단계에서 확인 가능</span></td></tr>
+            <tr><td>DPF 그을음 질량 (Soot)</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
+            <tr><td>DPF 재 질량 (Ash)</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
+            <tr><td>마지막 재생 후 주행거리</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
+            <tr><td>배터리 SoC / SoH</td><td class="mono">BDC · IBS DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
+            <tr><td>배터리 교체 이력</td><td class="mono">BDC DID 후보</td><td><span class="pill">3단계</span></td></tr>
+            <tr><td>배터리 등록 (쓰기)</td><td class="mono">31 루틴</td><td><span class="pill bad">1단계 제외</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 콘솔 ============================ -->
+<section class="pane" data-pane="console">
+  <div class="card">
+    <h2>명령 콘솔</h2>
+    <p class="sub">ELM327 AT 명령과 OBD/UDS 요청을 직접 보냅니다. 공백은 있어도 없어도 됩니다.</p>
+
+    <div class="didchips" id="quick" style="margin-bottom:12px"></div>
+
+    <div class="row" style="align-items:flex-end;margin-bottom:12px">
+      <div class="field" style="flex:1 1 240px">
+        <label for="cmd-input">명령</label>
+        <input type="text" id="cmd-input" class="mono" placeholder="예: 22F190" spellcheck="false" autocomplete="off" autocapitalize="characters">
+      </div>
+      <button class="btn primary" id="btn-cmd" type="button">전송</button>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn sm" id="btn-echo" type="button">에코 끄기</button>
+      <button class="btn sm" id="btn-headers" type="button">헤더 끄기</button>
+      <button class="btn sm" id="btn-spaces" type="button">공백 켜기</button>
+    </div>
+
+    <div id="log"></div>
+
+    <div class="row between" style="margin-top:12px">
+      <div class="row">
+        <button class="btn primary" id="btn-log-copy" type="button">전체 로그 복사</button>
+        <button class="btn sm" id="btn-log-save" type="button">.txt로 저장</button>
+        <button class="btn sm ghost" id="btn-log-clear" type="button">로그 지우기</button>
+      </div>
+      <div class="row">
+        <label class="chk" for="chk-follow"><input type="checkbox" id="chk-follow" checked> 자동 스크롤</label>
+        <label class="chk" for="chk-raw"><input type="checkbox" id="chk-raw"> 원시 패킷</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  G32 620d 진단 콘솔 · 1단계 (읽기 전용) · 단일 HTML · 외부 라이브러리 없음<br>
+  이 화면의 값은 참고용입니다. 정비 판단은 BMW ISTA 등 공식 진단기로 확인하세요.
+</footer>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* =========================================================================
+   0. 순수 로직 (파싱 · 디코딩) — DOM/상태에 의존하지 않음
+   ========================================================================= */
+/* ===== @core:start ===== */
+var HEXD = '0123456789ABCDEF';
+
+function hex2(b) { return HEXD[(b >> 4) & 15] + HEXD[b & 15]; }
+
+function toHex(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) { s += hex2(bytes[i]); }
+  return s;
+}
+
+function spacedHex(bytes) {
+  var a = [];
+  for (var i = 0; i < bytes.length; i++) { a.push(hex2(bytes[i])); }
+  return a.join(' ');
+}
+
+function hexBytes(str) {
+  var s = String(str).replace(/[^0-9a-fA-F]/g, '');
+  var out = new Uint8Array(Math.floor(s.length / 2));
+  for (var i = 0; i < out.length; i++) { out[i] = parseInt(s.substr(i * 2, 2), 16); }
+  return out;
+}
+
+function asciiOf(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) {
+    var b = bytes[i];
+    s += (b >= 32 && b < 127) ? String.fromCharCode(b) : '.';
+  }
+  return s;
+}
+
+/*
+  ELM327 응답 텍스트를 ECU별 메시지로 바꾼다.
+  opts.headers: ATH1 여부, opts.hdrLen: CAN ID 길이(11bit=3, 29bit=8)
+  - 헤더가 있으면 ISO-TP(단일/연속 프레임)를 재조립한다.
+  - 헤더가 없으면 어댑터가 이미 프레임을 벗겨 주므로 한 줄 = 한 메시지.
+*/
+function parseMessages(text, opts) {
+  var o = opts || {};
+  var useHeaders = !!o.headers;
+  var hdrLen = o.hdrLen || 3;
+  var out = [];
+  var asm = {};
+  var lines = String(text == null ? '' : text).split(/[\r\n]+/);
+  for (var li = 0; li < lines.length; li++) {
+    var line = lines[li].replace(/\s+/g, '').toUpperCase();
+    if (!line) { continue; }
+    if (!/^[0-9A-F]+$/.test(line)) { continue; }
+    var ecu = '';
+    var hex = line;
+    if (useHeaders) {
+      if (line.length < hdrLen + 2) { continue; }
+      ecu = line.slice(0, hdrLen);
+      hex = line.slice(hdrLen);
+    }
+    if (hex.length < 2 || hex.length % 2 !== 0) { continue; }
+    var data = hexBytes(hex);
+    if (!data.length) { continue; }
+    if (!useHeaders) {
+      out.push({ ecu: '', payload: data });
+      continue;
+    }
+    var type = (data[0] >> 4) & 15;
+    if (type === 0) {
+      var len = data[0] & 15;
+      var end = Math.min(1 + len, data.length);
+      out.push({ ecu: ecu, payload: data.slice(1, end) });
+    } else if (type === 1) {
+      var total = ((data[0] & 15) << 8) | (data[1] || 0);
+      asm[ecu] = { total: total, buf: Array.prototype.slice.call(data, 2) };
+    } else if (type === 2) {
+      var cur = asm[ecu];
+      if (!cur) { continue; }
+      cur.buf = cur.buf.concat(Array.prototype.slice.call(data, 1));
+      if (cur.buf.length >= cur.total) {
+        out.push({ ecu: ecu, payload: Uint8Array.from(cur.buf.slice(0, cur.total)) });
+        delete asm[ecu];
+      }
+    }
+  }
+  return out;
+}
+
+/* 응답 텍스트의 성격 판별 */
+function classify(text) {
+  var t = String(text == null ? '' : text).replace(/\s+/g, '').toUpperCase();
+  if (!t) { return 'empty'; }
+  if (t === 'NODATA' || t === 'NODATA?') { return 'nodata'; }
+  if (t.indexOf('UNABLETOCONNECT') >= 0) { return 'noconnect'; }
+  if (t.indexOf('CANERROR') >= 0) { return 'canerror'; }
+  if (t.indexOf('BUFFERFULL') >= 0) { return 'overflow'; }
+  if (t.indexOf('STOPPED') >= 0) { return 'stopped'; }
+  if (t.indexOf('DATAERROR') >= 0) { return 'dataerror'; }
+  if (t.indexOf('BUSINIT') >= 0) { return 'businit'; }
+  if (t === '?') { return 'unsupported'; }
+  return 'ok';
+}
+
+var VIN_RE = /[0-9A-HJ-NPR-Z]/;
+
+/* 모드 09·02 응답에서 VIN 추출 */
+function extractVin(msgs) {
+  for (var i = 0; i < msgs.length; i++) {
+    var p = msgs[i].payload;
+    if (p.length > 3 && p[0] === 0x49 && p[1] === 0x02) {
+      var s = '';
+      for (var k = 3; k < p.length; k++) {
+        var ch = String.fromCharCode(p[k]);
+        if (VIN_RE.test(ch)) { s += ch; }
+      }
+      if (s.length >= 17) { return s.slice(0, 17); }
+    }
+  }
+  return '';
+}
+
+/* 2바이트 DTC → P0123 형태 */
+function dtcCode(a, b) {
+  var letter = ['P', 'C', 'B', 'U'][(a >> 6) & 3];
+  var d2 = (a >> 4) & 3;
+  var d3 = HEXD[a & 15];
+  var d4 = HEXD[(b >> 4) & 15];
+  var d5 = HEXD[b & 15];
+  return letter + String(d2) + d3 + d4 + d5;
+}
+
+/* 상태 바이트 → 사람이 읽는 플래그 */
+function dtcStatusBits(st) {
+  var out = [];
+  if (st & 0x08) { out.push('확정'); }
+  if (st & 0x04) { out.push('대기'); }
+  if (st & 0x01) { out.push('현재 고장'); }
+  if (st & 0x80) { out.push('경고등 요청'); }
+  if (st & 0x20) { out.push('클리어 후 발생'); }
+  if (!out.length) { out.push('이력'); }
+  return out.join(' · ');
+}
+
+/* 모드 03 응답 파싱 — 43 [개수] (2바이트 DTC)* */
+function parseMode03(msgs) {
+  var out = [];
+  for (var i = 0; i < msgs.length; i++) {
+    var p = msgs[i].payload;
+    if (!p.length || p[0] !== 0x43) { continue; }
+    var body = Array.prototype.slice.call(p, 1);
+    if (body.length % 2 === 1) { body = body.slice(1); }
+    for (var k = 0; k + 1 < body.length; k += 2) {
+      var a = body[k], b = body[k + 1];
+      if (a === 0 && b === 0) { continue; }
+      out.push({ code: dtcCode(a, b), status: null, ecu: msgs[i].ecu, src: '03' });
+    }
+  }
+  return out;
+}
+
+/* UDS 19 02 FF 응답 파싱 — 59 02 FF [마스크] (DTC 3바이트 + 상태 1바이트)* */
+function parseUds19(msgs) {
+  var out = [];
+  for (var i = 0; i < msgs.length; i++) {
+    var p = msgs[i].payload;
+    if (p.length < 4 || p[0] !== 0x59 || p[1] !== 0x02) { continue; }
+    var k = 4;
+    while (k + 3 < p.length) {
+      var a = p[k], b = p[k + 1], c = p[k + 2], st = p[k + 3];
+      if (a === 0 && b === 0 && c === 0) { k += 4; continue; }
+      out.push({ code: dtcCode(a, b), ft: hex2(c), status: st, ecu: msgs[i].ecu, src: '19 02' });
+      k += 4;
+    }
+  }
+  return out;
+}
+/* ===== @core:end ===== */
+
+
+/* =========================================================================
+   1. 공통 유틸 · 상태
+   ========================================================================= */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function pad2(n) { return String(n).length < 2 ? '0' + n : String(n); }
+function hhmmss(d) { d = d || new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+function stamp(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + hhmmss(d);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function hex4(n) { var s = n.toString(16).toUpperCase(); while (s.length < 4) { s = '0' + s; } return s; }
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) { return sec + '초'; }
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + '분' + (s ? ' ' + s + '초' : '');
+}
+
+var state = {
+  device: null, server: null, notifyChar: null, writeChar: null, decoder: null,
+  connected: false, initialized: false, busy: false,
+  headers: false, spaces: true, protocol29: false,
+  target: 'std', chunk: 20, writeMode: 'auto', timeout: 2000,
+  pending: null, txCount: 0, rxCount: 0,
+  adapter: '—', protocol: '—', voltage: null, vin: '',
+  scanDids: 0, scanHits: 0, rawLog: false,
+  flags: { init: false, vin: false, dtc: false, id: false, m40: false, m41: false, m58: false, d0: false }
+};
+
+var TARGETS = {
+  std: { label: '표준 7E0 → 7E8', sh: '7E0', cra: '7E8', cea: null, prefix: '' },
+  dde: { label: 'BMW DDE 6F1 → 6F9', sh: '6F1', cra: '6F9', cea: null, prefix: '' },
+  ddecea: { label: 'DDE 6F1 + ATCEA 12', sh: '6F1', cra: '6F9', cea: '12', prefix: '' },
+  dde12: { label: 'DDE 6F1 + 수동 12 접두', sh: '6F1', cra: '6F9', cea: null, prefix: '12' },
+  'all': { label: '전체 수신 (ATCRA 해제)', sh: '7E0', cra: null, cea: null, prefix: '' }
+};
+
+var DID_LABEL = {
+  F190: 'VIN', F187: '부품번호', F188: 'ECU SW 번호', F189: 'SW 버전',
+  F18C: 'ECU 시리얼', F191: 'HW 번호', F195: '공급사 SW 버전', F197: '엔진 형식',
+  F19D: '설치일', F186: '진단 세션'
+};
+
+var NRC = {
+  0x10: '일반 거절', 0x11: '서비스 미지원', 0x12: '서브펑션 미지원', 0x13: '길이 오류',
+  0x22: '조건 불충족 (시동/세션)', 0x24: '요청 순서 오류', 0x31: '요청 범위 초과 (DID 없음)',
+  0x33: '보안 접근 필요', 0x35: '키 불일치', 0x72: '프로그래밍 실패', 0x78: '응답 지연',
+  0x7E: '이 세션에서 서브펑션 미지원', 0x7F: '이 세션에서 서비스 미지원'
+};
+function nrcText(n) { return (NRC[n] || '알 수 없는 코드') + ' (0x' + hex2(n) + ')'; }
+
+
+/* =========================================================================
+   2. 토스트 · 로그
+   ========================================================================= */
+var toastTimer = null;
+function toast(msg, kind) {
+  var el = $('#toast');
+  el.textContent = msg;
+  el.className = 'show ' + (kind || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.className = ''; }, 2600);
+}
+
+var TAG = { tx: 'TX', rx: 'RX', info: '···', ok: 'OK', err: 'ERR', raw: 'RAW' };
+
+var logBox = {
+  items: [],
+  add: function (dir, text) {
+    var item = { t: new Date(), dir: dir, text: String(text == null ? '' : text) };
+    this.items.push(item);
+    if (this.items.length > 4000) { this.items.splice(0, 1000); }
+    this.render(item);
+    $('#ch-count').textContent = '로그 ' + this.items.length;
+    if ($('[data-pane="monitor"]').classList.contains('active')) { renderMonitor(); }
+  },
+  render: function (item) {
+    var box = $('#log');
+    if (!box) { return; }
+    var row = document.createElement('div');
+    row.className = 'ln ' + item.dir;
+    var ts = document.createElement('span');
+    ts.className = 'ts';
+    ts.textContent = hhmmss(item.t);
+    var tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = TAG[item.dir] || item.dir;
+    var msg = document.createElement('span');
+    msg.className = 'msg';
+    msg.textContent = item.text;
+    row.appendChild(ts);
+    row.appendChild(tag);
+    row.appendChild(msg);
+    var follow = $('#chk-follow');
+    box.appendChild(row);
+    if (!follow || follow.checked) { box.scrollTop = box.scrollHeight; }
+  },
+  text: function () {
+    var head = [
+      '# ===== G32 620d 진단 콘솔 로그 =====',
+      '# 시각: ' + stamp(),
+      '# 기기: ' + (state.device ? (state.device.name || state.device.id) : '(미연결)'),
+      '# 어댑터: ' + state.adapter,
+      '# 프로토콜: ' + state.protocol,
+      '# 대상: ' + TARGETS[state.target].label,
+      '# 헤더: ' + (state.headers ? 'ON' : 'OFF') + ' / 공백: ' + (state.spaces ? 'ON' : 'OFF'),
+      '# DID 조회: ' + state.scanDids + '개 / 응답: ' + scan.results.length + '건',
+      '# ----------------------------------'
+    ].join('\n');
+    var body = this.items.map(function (it) {
+      return '[' + hhmmss(it.t) + '] ' + (TAG[it.dir] || it.dir) + ' ' + it.text;
+    }).join('\n');
+    var tail = '';
+    if (scan.results.length) {
+      var rows = scan.results.slice().sort(function (a, b) { return a.did < b.did ? -1 : 1; });
+      tail = '\n\n# ---- DID 스캔 결과 (누적 ' + rows.length + '건) ----\n' +
+        '# DID | ECU | LEN | DATA(HEX) | ASCII\n' +
+        rows.map(function (r) {
+          var u8 = Uint8Array.from(r.bytes);
+          return r.did + ' | ' + (r.ecu || '-') + ' | ' + r.bytes.length + ' | ' + spacedHex(u8) + ' | ' + asciiOf(u8);
+        }).join('\n');
+    }
+    return head + '\n' + body + '\n' + tail + '\n';
+  },
+  clear: function () {
+    this.items = [];
+    $('#log').innerHTML = '';
+    $('#ch-count').textContent = '로그 0';
+  }
+};
+
+function copyText(text, okMsg) {
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-2000px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      toast(okMsg || '복사했습니다', 'ok');
+    }, function () {
+      fallback();
+      toast(okMsg || '복사했습니다', 'ok');
+    });
+  } else {
+    fallback();
+    toast(okMsg || '복사했습니다', 'ok');
+  }
+}
+
+
+/* =========================================================================
+   3. BLE 연결 (Web Bluetooth)
+   ========================================================================= */
+var SVC = {
+  vlinker: '000018f0-0000-1000-8000-00805f9b34fb',
+  fff0: '0000fff0-0000-1000-8000-00805f9b34fb',
+  ffe0: '0000ffe0-0000-1000-8000-00805f9b34fb',
+  nus: '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+};
+var OPTIONAL_SERVICES = [SVC.vlinker, SVC.fff0, SVC.ffe0, SVC.nus];
+var NAME_PREFIXES = ['vLinker', 'Vgate', 'V-Link', 'vlinker', 'OBD', 'ELM', 'VEEPEAK'];
+
+function svcRank(uuid) {
+  var u = String(uuid).toLowerCase();
+  if (u.indexOf('000018f0') === 0) { return 0; }
+  if (u.indexOf('0000fff0') === 0) { return 1; }
+  if (u.indexOf('0000ffe0') === 0) { return 2; }
+  if (u.indexOf('6e400001') === 0) { return 3; }
+  return 9;
+}
+
+function btFilters() {
+  var f = NAME_PREFIXES.map(function (p) { return { namePrefix: p }; });
+  f.push({ services: [SVC.vlinker] });
+  f.push({ services: [SVC.fff0] });
+  f.push({ services: [SVC.ffe0] });
+  return f;
+}
+
+async function connectAdapter(useAll) {
+  if (!navigator.bluetooth) {
+    logBox.add('err', '이 브라우저에는 Web Bluetooth가 없습니다.');
+    toast('Web Bluetooth 미지원 · https 및 크롬에서 열어 주세요', 'bad');
+    return;
+  }
+  var req = { optionalServices: OPTIONAL_SERVICES };
+  if (useAll) { req.acceptAllDevices = true; } else { req.filters = btFilters(); }
+  try {
+    logBox.add('info', '기기 선택 창을 엽니다' + (useAll ? ' (전체 기기)' : ' (vLinker/ELM 필터)'));
+    var device = await navigator.bluetooth.requestDevice(req);
+    await attachDevice(device);
+  } catch (e) {
+    var name = (e && e.name) || 'Error';
+    var msg = (e && e.message) || String(e);
+    if (name === 'NotFoundError') {
+      logBox.add('info', '기기 선택을 취소했습니다');
+    } else if (name === 'SecurityError') {
+      logBox.add('err', '보안 컨텍스트가 아닙니다 (https 필요): ' + msg);
+      toast('https로 열어야 블루투스를 쓸 수 있습니다', 'bad');
+    } else {
+      logBox.add('err', '연결 실패 [' + name + '] ' + msg);
+      toast('연결 실패: ' + name, 'bad');
+    }
+  }
+}
+
+async function attachDevice(device) {
+  state.device = device;
+  device.addEventListener('gattserverdisconnected', onGattDisconnected);
+  logBox.add('info', '기기: ' + (device.name || '(이름 없음)') + ' / id ' + device.id);
+  $('#conn-device').textContent = device.name || device.id;
+  updateChips('run', '연결 중…');
+
+  var server = await device.gatt.connect();
+  state.server = server;
+  var services = await server.getPrimaryServices();
+  logBox.add('info', 'GATT 서비스 ' + services.length + '개: ' + services.map(function (s) { return s.uuid; }).join(' | '));
+
+  var ranked = services.slice().sort(function (a, b) { return svcRank(a.uuid) - svcRank(b.uuid); });
+  var pick = null;
+  for (var i = 0; i < ranked.length; i++) {
+    var s = ranked[i];
+    var chars = [];
+    try { chars = await s.getCharacteristics(); } catch (e) { continue; }
+    var notify = null, write = null;
+    for (var k = 0; k < chars.length; k++) {
+      var pr = chars[k].properties || {};
+      if (!notify && (pr.notify || pr.indicate)) { notify = chars[k]; }
+      if (!write && (pr.write || pr.writeWithoutResponse)) { write = chars[k]; }
+    }
+    if (notify && write) { pick = { service: s, notify: notify, write: write, chars: chars }; break; }
+  }
+  if (!pick) {
+    throw new Error('쓰기/알림 특성을 찾지 못했습니다 (BLE 시리얼 미지원 어댑터일 수 있음)');
+  }
+
+  state.notifyChar = pick.notify;
+  state.writeChar = pick.write;
+  state.decoder = new TextDecoder('utf-8');
+
+  pick.notify.addEventListener('characteristicvaluechanged', onNotify);
+  await pick.notify.startNotifications();
+
+  state.connected = true;
+  state.decoder = state.decoder || new TextDecoder('utf-8');
+
+  $('#conn-service').textContent = pick.service.uuid;
+  $('#conn-chars').textContent = 'notify ' + pick.notify.uuid + ' / write ' + pick.write.uuid;
+  logBox.add('ok', '연결 완료 · 서비스 ' + pick.service.uuid);
+  updateChips();
+  toast('어댑터에 연결되었습니다', 'ok');
+  $('#btn-disconnect').disabled = false;
+  $('#btn-connect').disabled = true;
+  $('#btn-connect-all').disabled = true;
+
+  await runInit();
+}
+
+function onNotify(event) {
+  var dv = event.target.value;
+  var u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  var text = '';
+  try { text = state.decoder.decode(u8, { stream: true }); } catch (e) { text = ''; }
+  if (!text) { return; }
+  state.rxCount += 1;
+  if (state.rawLog) { logBox.add('raw', JSON.stringify(text)); }
+  var w = state.pending;
+  if (w && !w.done) {
+    w.buf += text;
+    if (w.buf.indexOf('>') >= 0) { w.finish(); }
+  }
+}
+
+function onGattDisconnected() {
+  var was = state.connected;
+  state.connected = false;
+  state.initialized = false;
+  state.writeChar = null;
+  state.notifyChar = null;
+  if (state.pending && !state.pending.done) { state.pending.finish(); }
+  if (was) { logBox.add('info', '연결이 끊어졌습니다'); }
+  $('#btn-disconnect').disabled = true;
+  $('#btn-connect').disabled = false;
+  $('#btn-connect-all').disabled = false;
+  updateChips();
+  renderMonitor();
+}
+
+function disconnectAdapter() {
+  try {
+    if (state.device && state.device.gatt && state.device.gatt.connected) {
+      state.device.gatt.disconnect();
+    }
+  } catch (e) { /* ignore */ }
+  onGattDisconnected();
+}
+
+
+/* =========================================================================
+   4. 전송 계층 (큐 · 청크 · 프롬프트 대기)
+   ========================================================================= */
+var chain = Promise.resolve();
+function enqueue(fn) {
+  var run = chain.then(fn, fn);
+  chain = run.then(function () { }, function () { });
+  return run;
+}
+
+function pickNoResponse() {
+  var p = (state.writeChar && state.writeChar.properties) || {};
+  var canNo = !!p.writeWithoutResponse;
+  var canYes = !!p.write;
+  if (state.writeMode === 'write') { return canYes ? false : true; }
+  if (state.writeMode === 'noresp') { return canNo ? true : false; }
+  return canNo ? true : false;
+}
+
+async function writeBytes(bytes) {
+  if (!state.writeChar) { throw new Error('쓰기 특성이 없습니다 (연결 끊김)'); }
+  var chunk = state.chunk || 20;
+  var noResp = pickNoResponse();
+  for (var i = 0; i < bytes.length; i += chunk) {
+    var slice = bytes.slice(i, Math.min(i + chunk, bytes.length));
+    if (noResp && state.writeChar.writeValueWithoutResponse) {
+      await state.writeChar.writeValueWithoutResponse(slice);
+    } else {
+      await state.writeChar.writeValue(slice);
+    }
+    if (i + chunk < bytes.length) { await sleep(4); }
+  }
+}
+
+function writeText(str) {
+  return writeBytes(new TextEncoder().encode(str));
+}
+
+/* 명령을 보내면서 어댑터 상태(헤더/공백/프로토콜)를 같이 추적한다 */
+function trackCmd(cmd) {
+  var c = String(cmd).replace(/\s+/g, '').toUpperCase();
+  var m;
+  if ((m = /^ATH([01])$/.exec(c))) { state.headers = (m[1] === '1'); }
+  else if ((m = /^ATS([01])$/.exec(c))) { state.spaces = (m[1] === '1'); }
+  else if ((m = /^ATSP([0-9A-C])$/.exec(c))) { state.protocol29 = (m[1] === '7' || m[1] === '9'); }
+  else if (c === 'ATZ' || c === 'ATD' || c === 'ATWS') { state.headers = false; state.spaces = true; state.protocol29 = false; }
+}
+
+function makeWaiter(timeout) {
+  var w = { buf: '', done: false, timer: null, resolve: null };
+  w.finish = function () {
+    if (w.done) { return; }
+    w.done = true;
+    if (w.timer) { clearTimeout(w.timer); }
+    if (state.pending === w) { state.pending = null; }
+    if (w.resolve) { w.resolve(w.buf); }
+  };
+  w.timer = setTimeout(w.finish, timeout);
+  return w;
+}
+
+function send(cmd, opts) {
+  return enqueue(function () { return doSend(cmd, opts); });
+}
+
+async function doSend(cmd, opts) {
+  var o = opts || {};
+  if (!state.connected || !state.writeChar) { throw new Error('어댑터가 연결되어 있지 않습니다'); }
+  var quiet = !!o.quiet;
+  var timeout = o.timeout || state.timeout;
+  var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+
+  trackCmd(cmd);
+  if (!quiet) { logBox.add('tx', cmd); }
+  state.txCount += 1;
+
+  var waiter = makeWaiter(timeout);
+  var done = new Promise(function (resolve) { waiter.resolve = resolve; });
+  state.pending = waiter;
+
+  await writeText(cmd + '\r');
+  var text = cleanResp(await done);
+  var ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
+
+  if (!quiet) {
+    logBox.add('rx', text.length ? text : '(응답 없음 · ' + ms + 'ms)');
+  }
+  return { cmd: cmd, text: text, ms: ms, ok: text.length > 0 };
+}
+
+/* 현재 대상 주소를 어댑터에 적용 */
+async function applyTarget() {
+  var t = TARGETS[state.target];
+  await send('ATSH' + t.sh, { quiet: true, timeout: 1500 });
+  await send(t.cra ? 'ATCRA' + t.cra : 'ATCRA', { quiet: true, timeout: 1500 });
+  if (t.cea) {
+    var r = await send('ATCEA' + t.cea, { quiet: true, timeout: 1500 });
+    if (String(r.text).indexOf('?') >= 0) {
+      logBox.add('err', 'ATCEA를 어댑터가 거절했습니다. 대상 주소를 "수동 12 접두"로 바꿔 보세요.');
+    }
+  } else {
+    await send('ATCEA00', { quiet: true, timeout: 1500 });
+  }
+  state.headers = true;
+  logBox.add('info', '대상 주소: ' + t.label);
+  $('#scan-target-note').textContent = '대상: ' + t.label + (t.prefix ? ' (요청 접두 12)' : '');
+}
+
+function obdCmd(body) {
+  var t = TARGETS[state.target];
+  return (t.prefix || '') + body;
+}
+
+
+/* =========================================================================
+   5. 초기화 시퀀스
+   ========================================================================= */
+var INIT_STEPS = [
+  { cmd: 'ATZ', t: 6000, note: '어댑터 리셋' },
+  { cmd: 'ATE0', t: 2000, note: '에코 끄기' },
+  { cmd: 'ATL0', t: 2000, note: '줄바꿈 끄기' },
+  { cmd: 'ATS0', t: 2000, note: '공백 제거' },
+  { cmd: 'ATH1', t: 2000, note: '헤더 표시' },
+  { cmd: 'ATAT1', t: 2000, note: '적응형 타이밍' },
+  { cmd: 'ATSP6', t: 3000, note: 'CAN 500k 11bit' },
+  { cmd: 'ATI', t: 2000, note: '버전 확인' },
+  { cmd: 'ATDP', t: 2000, note: '프로토콜 확인' }
+];
+var initStatus = [];
+
+function renderInitList() {
+  var html = '';
+  for (var i = 0; i < INIT_STEPS.length; i++) {
+    var s = initStatus[i] || {};
+    var status = s.state || '';
+    var note = s.text ? s.text : INIT_STEPS[i].note;
+    html += '<div class="step" data-s="' + esc(status) + '">' +
+      '<span class="sd"></span>' +
+      '<span class="sc">' + esc(INIT_STEPS[i].cmd) + '</span>' +
+      '<span>' + esc(INIT_STEPS[i].note) + '</span>' +
+      '<span class="sn mono">' + esc(note) + '</span>' +
+      '</div>';
+  }
+  $('#init-list').innerHTML = html;
+}
+
+/* 응답 텍스트 정리: CRLF 통일 · 프롬프트(>) 제거 · 빈 줄 축소 */
+function cleanResp(text) {
+  var s = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+  s = s.replace(/^[\n>]+/, '');
+  s = s.replace(/[\n>]+$/, '');
+  s = s.replace(/\n{3,}/g, '\n\n');
+  return s.trim();
+}
+
+function shortLine(text, max) {
+  var lines = cleanResp(text).split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    var s = lines[i].replace(/>/g, '').trim();
+    if (!s) { continue; }
+    return s.length > (max || 22) ? s.slice(0, max || 22) + '…' : s;
+  }
+  return '';
+}
+
+/* 응답에서 설명 문자열(ATI/ATDP)만 뽑는다 */
+function firstInfoLine(text) {
+  var lines = cleanResp(text).split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    var s = lines[i].replace(/>/g, '').replace(/\s+/g, ' ').trim();
+    if (s) { return s; }
+  }
+  return '';
+}
+
+function isOkRes(cmd, text) {
+  var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if (!t) { return false; }
+  if (/^OK\b/i.test(t)) { return true; }
+  if (cmd === 'ATZ') { return true; }
+  if (/^(\?+|ERROR|NO DATA|UNABLE TO CONNECT)/i.test(t)) { return false; }
+  if (/NO DATA|UNABLE TO CONNECT|CAN ERROR|BUS INIT.*ERROR/i.test(t)) { return false; }
+  return true;
+}
+
+async function runInit() {
+  if (!state.connected) { toast('먼저 어댑터에 연결하세요', 'warn'); return; }
+  if (state.busy) { return; }
+  state.busy = true;
+  state.initialized = false;
+  state.flags.init = false;
+  initStatus = [];
+  renderInitList();
+  $('#btn-init').disabled = true;
+  logBox.add('info', '--- 초기화 시퀀스 시작 ---');
+
+  var fatal = false;
+  for (var i = 0; i < INIT_STEPS.length; i++) {
+    var step = INIT_STEPS[i];
+    initStatus[i] = { state: 'run', text: '…' };
+    renderInitList();
+    var res;
+    try {
+      res = await send(step.cmd, { timeout: step.t });
+    } catch (e) {
+      initStatus[i] = { state: 'fail', text: '전송 실패' };
+      renderInitList();
+      logBox.add('err', step.cmd + ' 전송 실패: ' + ((e && e.message) || e));
+      fatal = true;
+      break;
+    }
+    var ok = isOkRes(step.cmd, res.text);
+    initStatus[i] = { state: ok ? 'ok' : 'warn', text: shortLine(res.text) || (ok ? 'OK' : '응답 없음') };
+    renderInitList();
+
+    var info = firstInfoLine(res.text);
+    if (step.cmd === 'ATI' && info) {
+      state.adapter = info;
+      $('#ch-adapter').textContent = '어댑터 ' + state.adapter;
+    }
+    if (step.cmd === 'ATDP' && info) {
+      state.protocol = info;
+      $('#ch-proto').textContent = '프로토콜 ' + state.protocol;
+      $('#ch-proto').setAttribute('data-state', 'ok');
+    }
+    if (!ok && (step.cmd === 'ATZ' || step.cmd === 'ATSP6')) { fatal = !ok; }
+    if (step.cmd === 'ATZ') { await sleep(900); }
+  }
+
+  try {
+    await applyTarget();
+  } catch (e) {
+    logBox.add('err', '주소 적용 실패: ' + ((e && e.message) || e));
+  }
+
+  state.initialized = !fatal && state.connected;
+  state.flags.init = state.initialized;
+  state.busy = false;
+  $('#btn-init').disabled = false;
+  updateChips();
+  renderMonitor();
+
+  if (state.initialized) {
+    logBox.add('ok', '--- 초기화 완료 ---');
+    toast('초기화 완료', 'ok');
+    // 연결 직후 전압만 자동으로 한 번 읽는다 (빠르고 유용)
+    try { await readVoltage(true); } catch (e) { /* ignore */ }
+  } else {
+    logBox.add('err', '초기화가 완전하지 않습니다. 어댑터를 다시 꽂고 시동 상태를 확인하세요.');
+    toast('초기화 실패 · 연결/시동 상태 확인', 'bad');
+  }
+}
+
+function ensureReady() {
+  if (!state.connected) {
+    toast('어댑터가 연결되어 있지 않습니다', 'warn');
+    activateTab('connect');
+    return false;
+  }
+  if (!state.initialized) {
+    toast('먼저 초기화를 실행하세요', 'warn');
+    activateTab('connect');
+    return false;
+  }
+  return true;
+}
+
+
+/* =========================================================================
+   6. 기본 진단 — 전압 · VIN · 고장코드
+   ========================================================================= */
+function voltClass(v) {
+  if (v === null || v === undefined || isNaN(v)) { return ['', '측정 전', '']; }
+  if (v >= 13.2) { return ['ok', '충전 중 (시동 ON)', '발전기 전압이 살아 있습니다.']; }
+  if (v >= 12.4) { return ['ok', '양호 (엔진 OFF 기준)', '12.4V 이상이면 대기 상태로 무난합니다.']; }
+  if (v >= 12.0) { return ['warn', '조금 낮음', '충전이 필요하거나 주행 후 다시 재보세요.']; }
+  return ['bad', '낮음', '배터리 방전 위험. 충전 또는 점검을 권합니다.'];
+}
+
+function renderVoltage() {
+  var v = state.voltage;
+  var c = voltClass(v);
+  var el = $('#volt-value');
+  el.innerHTML = (v === null || v === undefined ? '—' : v.toFixed(1)) + '<small>V</small>';
+  el.style.color = c[0] === 'ok' ? '#7ee0b8' : (c[0] === 'warn' ? '#fbbf24' : (c[0] === 'bad' ? '#f87171' : '#e8eff7'));
+  var lab = $('#volt-label');
+  lab.textContent = c[1];
+  lab.className = 'pill ' + c[0];
+  var note = $('#volt-note');
+  if (note) { note.textContent = c[2] || '\u00a0'; }
+  var chip = $('#ch-volt');
+  chip.textContent = '전압 ' + (v === null || v === undefined ? '—' : v.toFixed(1) + 'V');
+  chip.setAttribute('data-state', c[0] || 'dim');
+}
+
+async function readVoltage(quiet) {
+  var r = await send('ATRV', { timeout: 1500, quiet: !!quiet });
+  var m = /(\d+(?:[.,]\d+)?)\s*V/i.exec(r.text);
+  if (m) {
+    state.voltage = parseFloat(m[1].replace(',', '.'));
+    renderVoltage();
+    if (!quiet) { toast('전압 ' + state.voltage.toFixed(1) + 'V', 'ok'); }
+    return state.voltage;
+  }
+  if (!quiet) { logBox.add('err', 'ATRV 응답 형식을 읽지 못했습니다: ' + shortLine(r.text, 40)); }
+  return null;
+}
+
+var voltLoop = false;
+async function measureVoltage10() {
+  if (!ensureReady()) { return; }
+  if (voltLoop) { return; }
+  voltLoop = true;
+  var btn = $('#btn-volt-10');
+  var orig = btn.textContent;
+  btn.disabled = true;
+  var vals = [];
+  try {
+    for (var i = 0; i < 10; i++) {
+      btn.textContent = '측정 중… ' + (i + 1) + '/10';
+      var v = await readVoltage(true);
+      if (v !== null) { vals.push(v); renderVoltage(); }
+      await sleep(900);
+    }
+  } catch (e) {
+    logBox.add('err', '전압 측정 실패: ' + ((e && e.message) || e));
+  }
+  btn.textContent = orig;
+  btn.disabled = false;
+  voltLoop = false;
+  if (vals.length) {
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    var msg = vals.length + '회 · 최소 ' + mn.toFixed(1) + 'V / 최대 ' + mx.toFixed(1) +
+      'V / 평균 ' + (sum / vals.length).toFixed(1) + 'V';
+    $('#volt-note').textContent = msg;
+    logBox.add('ok', '전압 10초 측정: ' + msg);
+    toast('최소 ' + mn.toFixed(1) + 'V · 최대 ' + mx.toFixed(1) + 'V', 'ok');
+  }
+}
+
+function decodeVin(vin) {
+  if (!vin || vin.length < 17) { return ''; }
+  var wmi = vin.slice(0, 3);
+  var names = { WBA: 'BMW AG (독일)', WBS: 'BMW M GmbH', WBX: 'BMW (미국 조립)', WBY: 'BMW i' };
+  var maker = names[wmi] || (wmi.charAt(0) === 'W' ? '독일 제조' : '해외 제조');
+  var years = 'ABCDEFGHJKLMNPRSTVWXY123456789';
+  var yc = vin.charAt(9);
+  var idx = years.indexOf(yc);
+  var year = idx >= 0 ? (1980 + idx + 30) : null;
+  var out = maker + ' · VIN ' + vin;
+  if (year) { out += ' · 연식 ' + year + ' (' + yc + ')'; }
+  return out;
+}
+
+async function readVin() {
+  if (!ensureReady()) { return; }
+  var btn = $('#btn-vin');
+  btn.disabled = true;
+  var vin = '';
+  try {
+    var r1 = await send(obdCmd('0902'), { timeout: 4000 });
+    vin = extractVin(parseMessages(r1.text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 }));
+    if (!vin) {
+      logBox.add('info', '09 02 응답 없음 · UDS 22 F1 90 시도');
+      var r2 = await readDidRaw('F190', 3000);
+      if (r2.pos.length) {
+        var s = '';
+        for (var i = 0; i < r2.pos[0].data.length; i++) {
+          var ch = String.fromCharCode(r2.pos[0].data[i]);
+          if (VIN_RE.test(ch)) { s += ch; }
+        }
+        if (s.length >= 17) { vin = s.slice(0, 17); }
+      }
+    }
+  } catch (e) {
+    logBox.add('err', 'VIN 조회 실패: ' + ((e && e.message) || e));
+  }
+  btn.disabled = false;
+  if (vin) {
+    state.vin = vin;
+    state.flags.vin = true;
+    $('#vin-value').textContent = vin;
+    $('#vin-meta').textContent = decodeVin(vin);
+    logBox.add('ok', 'VIN: ' + vin);
+    toast('VIN 확인됨', 'ok');
+    renderMonitor();
+  } else {
+    $('#vin-value').textContent = '응답 없음';
+    $('#vin-meta').textContent = '시동을 켜고 다시 시도하거나, 대상 주소를 바꿔 보세요.';
+    toast('VIN을 읽지 못했습니다', 'warn');
+  }
+}
+
+async function readDtc() {
+  if (!ensureReady()) { return; }
+  var btn = $('#btn-dtc');
+  btn.disabled = true;
+  var rows = [];
+  var raw = [];
+  try {
+    var r1 = await send(obdCmd('03'), { timeout: 3000 });
+    var m1 = parseMessages(r1.text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
+    rows = rows.concat(parseMode03(m1));
+    raw.push('03: ' + shortLine(r1.text, 60));
+
+    var r2 = await send(obdCmd('1902FF'), { timeout: 4000 });
+    var m2 = parseMessages(r2.text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
+    rows = rows.concat(parseUds19(m2));
+    raw.push('1902FF: ' + shortLine(r2.text, 60));
+  } catch (e) {
+    logBox.add('err', '고장코드 조회 실패: ' + ((e && e.message) || e));
+  }
+  btn.disabled = false;
+
+  // 중복 제거 (같은 ECU · 코드)
+  var seen = {};
+  var uniq = [];
+  for (var i = 0; i < rows.length; i++) {
+    var key = rows[i].ecu + '|' + rows[i].code;
+    if (seen[key]) { continue; }
+    seen[key] = 1;
+    uniq.push(rows[i]);
+  }
+
+  var body = $('#dtc-body');
+  if (!uniq.length) {
+    body.innerHTML = '<tr><td colspan="4" class="dim">고장코드 없음 (또는 응답 없음)</td></tr>';
+    $('#dtc-summary').textContent = '고장코드 0건';
+    $('#dtc-summary').className = 'pill ok';
+  } else {
+    body.innerHTML = uniq.map(function (r) {
+      var st = r.status === null || r.status === undefined ? '<span class="dim">—</span>' : esc(dtcStatusBits(r.status));
+      return '<tr><td class="mono">' + esc(r.code) + (r.ft ? '-' + esc(r.ft) : '') + '</td>' +
+        '<td>' + st + '</td>' +
+        '<td class="mono">' + esc(r.ecu || '—') + '</td>' +
+        '<td><span class="dim">' + esc(r.src) + '</span></td></tr>';
+    }).join('');
+    $('#dtc-summary').textContent = '고장코드 ' + uniq.length + '건';
+    $('#dtc-summary').className = 'pill warn';
+  }
+  logBox.add(uniq.length ? 'ok' : 'info', '고장코드 ' + uniq.length + '건 / ' + raw.join(' · '));
+  state.flags.dtc = true;
+  renderMonitor();
+}
+
+async function readBasicAll() {
+  if (!ensureReady()) { return; }
+  var btn = $('#btn-basic-all');
+  btn.disabled = true;
+  try {
+    await readVoltage(true);
+    await readVin();
+    await readDtc();
+    toast('기본 진단 완료', 'ok');
+  } catch (e) {
+    logBox.add('err', '기본 진단 실패: ' + ((e && e.message) || e));
+  }
+  btn.disabled = false;
+}
+
+
+/* =========================================================================
+   7. DID 읽기 · 스캔
+   ========================================================================= */
+function decodeDid22(text, did) {
+  var msgs = parseMessages(text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
+  var hi = parseInt(did.slice(0, 2), 16);
+  var lo = parseInt(did.slice(2, 4), 16);
+  var pos = [], neg = [];
+  for (var i = 0; i < msgs.length; i++) {
+    var p = msgs[i].payload;
+    if (p.length >= 3 && p[0] === 0x62 && p[1] === hi && p[2] === lo) {
+      pos.push({ ecu: msgs[i].ecu, data: p.slice(3) });
+    } else if (p.length >= 3 && p[0] === 0x7f && p[1] === 0x22) {
+      neg.push({ ecu: msgs[i].ecu, nrc: p[2] });
+    }
+  }
+  return { pos: pos, neg: neg };
+}
+
+async function readDidRaw(did, timeout) {
+  var res = await send(obdCmd('22' + did), { timeout: timeout || state.timeout, quiet: true });
+  var d = decodeDid22(res.text, did);
+  return { text: res.text, ms: res.ms, pos: d.pos, neg: d.neg, status: classify(res.text) };
+}
+
+var scan = { running: false, stop: false, total: 0, done: 0, results: [], map: {}, startedAt: 0 };
+
+function addScanResult(did, ecu, data) {
+  var key = did + '|' + (ecu || '');
+  var bytes = Array.prototype.slice.call(data);
+  if (scan.map[key]) {
+    scan.map[key].bytes = bytes;
+  } else {
+    var item = { did: did, ecu: ecu, bytes: bytes };
+    scan.results.push(item);
+    scan.map[key] = item;
+  }
+  state.scanHits = scan.results.length;
+}
+
+function clearScan() {
+  scan.results = [];
+  scan.map = {};
+  state.scanHits = 0;
+  renderScan();
+}
+
+function renderScan() {
+  var body = $('#scan-body');
+  if (!body) { return; }
+  var rows = scan.results.slice().sort(function (a, b) {
+    if (a.did === b.did) { return String(a.ecu).localeCompare(String(b.ecu)); }
+    return a.did < b.did ? -1 : 1;
+  });
+  $('#scan-hit-count').textContent = rows.length + '건';
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" class="dim">아직 스캔 결과가 없습니다.</td></tr>';
+    renderMonitor();
+    return;
+  }
+  var html = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var u8 = Uint8Array.from(r.bytes);
+    html.push('<tr>' +
+      '<td class="mono">' + esc(r.did) + '</td>' +
+      '<td class="dim">' + esc(DID_LABEL[r.did] || '') + '</td>' +
+      '<td class="mono">' + esc(r.ecu || '—') + '</td>' +
+      '<td class="mono">' + r.bytes.length + '</td>' +
+      '<td class="wrapcell mono">' + esc(spacedHex(u8)) + '</td>' +
+      '<td class="mono">' + esc(asciiOf(u8)) + '</td>' +
+      '</tr>');
+  }
+  body.innerHTML = html.join('');
+  renderMonitor();
+}
+
+function updateScanProgress() {
+  var pct = scan.total ? Math.round((scan.done / scan.total) * 100) : 0;
+  $('#scan-bar').style.width = pct + '%';
+  var eta = '';
+  if (scan.running && scan.done > 3) {
+    var el = (Date.now() - scan.startedAt) / 1000;
+    eta = ' · 남은 시간 약 ' + fmtDur((el / scan.done) * (scan.total - scan.done));
+  }
+  $('#scan-stat').textContent = scan.done + ' / ' + scan.total + ' (' + pct + '%)' + eta;
+}
+
+function presetList() {
+  return [
+    { key: 'id', label: '표준 식별자 F180–F1FF (128개)', from: 0xF180, to: 0xF1FF, on: true },
+    { key: 'm40', label: '측정 블록 4000–40FF (256개)', from: 0x4000, to: 0x40FF, on: false },
+    { key: 'm41', label: '측정 블록 4100–41FF (256개)', from: 0x4100, to: 0x41FF, on: false },
+    { key: 'm58', label: '측정 블록 5800–58FF (256개)', from: 0x5800, to: 0x58FF, on: false },
+    { key: 'd0', label: 'D000–D0FF (256개)', from: 0xD000, to: 0xD0FF, on: false }
+  ];
+}
+
+function renderPresets() {
+  var list = presetList();
+  var html = [];
+  for (var i = 0; i < list.length; i++) {
+    html.push('<label class="chk" for="p-' + list[i].key + '">' +
+      '<input type="checkbox" id="p-' + list[i].key + '"' + (list[i].on ? ' checked' : '') + '> ' +
+      esc(list[i].label) + '</label>');
+  }
+  $('#preset-list').innerHTML = html.join('');
+  $$('#preset-list input').forEach(function (inp) {
+    inp.addEventListener('change', updateScanEstimate);
+  });
+  updateScanEstimate();
+}
+
+function buildScanList() {
+  var list = [];
+  var seen = {};
+  var presets = presetList();
+  for (var i = 0; i < presets.length; i++) {
+    var box = $('#p-' + presets[i].key);
+    if (!box || !box.checked) { continue; }
+    for (var d = presets[i].from; d <= presets[i].to; d++) {
+      var h = hex4(d);
+      if (!seen[h]) { seen[h] = 1; list.push(h); }
+    }
+  }
+  var custom = $('#chk-custom');
+  if (custom && custom.checked) {
+    var from = parseInt(String($('#did-from').value).replace(/[^0-9a-fA-F]/g, ''), 16);
+    var to = parseInt(String($('#did-to').value).replace(/[^0-9a-fA-F]/g, ''), 16);
+    if (!isNaN(from) && !isNaN(to) && to >= from && (to - from) <= 2048) {
+      for (var d2 = from; d2 <= to; d2++) {
+        var h2 = hex4(d2);
+        if (!seen[h2]) { seen[h2] = 1; list.push(h2); }
+      }
+    }
+  }
+  return list;
+}
+
+function updateScanEstimate() {
+  var list = buildScanList();
+  var to = parseInt($('#scan-timeout').value, 10) || 400;
+  // DID 하나당 대략 40ms + 응답 없는 DID 비율(15%)만큼 타임아웃 대기
+  var estSec = (list.length * (40 + to * 0.15)) / 1000;
+  var el = $('#scan-est');
+  if (el) {
+    el.innerHTML = '스캔 대상 <b>' + list.length + '개</b> · 예상 ' + fmtDur(estSec) + ' (응답이 빨리 오면 더 짧습니다)';
+  }
+}
+
+async function startScan(list) {
+  if (!ensureReady()) { return; }
+  if (scan.running) { toast('이미 스캔 중입니다', 'warn'); return; }
+  if (!list.length) { toast('스캔할 범위를 선택하세요', 'warn'); return; }
+  if (!$('#chk-append').checked) { clearScan(); }
+
+  var presets = presetList();
+  for (var i = 0; i < presets.length; i++) {
+    var box = $('#p-' + presets[i].key);
+    if (box && box.checked) { state.flags[presets[i].key] = true; }
+  }
+
+  scan.running = true;
+  scan.stop = false;
+  scan.total = list.length;
+  scan.done = 0;
+  scan.startedAt = Date.now();
+  var to = parseInt($('#scan-timeout').value, 10) || 400;
+
+  $('#btn-scan').disabled = true;
+  $('#btn-scan-stop').disabled = false;
+  $('#ch-conn').setAttribute('data-state', 'run');
+  logBox.add('info', 'DID 스캔 시작: ' + list.length + '개 · ' + TARGETS[state.target].label + ' · 타임아웃 ' + to + 'ms');
+
+  var hits = 0;
+  for (var k = 0; k < list.length; k++) {
+    if (scan.stop) { break; }
+    var did = list[k];
+    var r;
+    try {
+      r = await readDidRaw(did, to);
+    } catch (e) {
+      logBox.add('err', '스캔 중단: ' + ((e && e.message) || e));
+      break;
+    }
+    scan.done += 1;
+    state.scanDids += 1;
+    if (r.pos.length) {
+      for (var j = 0; j < r.pos.length; j++) {
+        addScanResult(did, r.pos[j].ecu, r.pos[j].data);
+        hits += 1;
+      }
+      logBox.add('ok', did + ' ← ' + spacedHex(r.pos[0].data).slice(0, 44));
+    }
+    if (k % 6 === 0 || r.pos.length) { renderScan(); }
+    updateScanProgress();
+    await sleep(6);
+  }
+
+  scan.running = false;
+  $('#btn-scan').disabled = false;
+  $('#btn-scan-stop').disabled = true;
+  updateChips();
+  renderScan();
+  updateScanProgress();
+  logBox.add('ok', 'DID 스캔 종료: ' + scan.done + '/' + scan.total + ' 조회 · 이번 응답 ' + hits + '건 · 누적 ' + scan.results.length + '건');
+  toast('스캔 완료 · 응답 ' + hits + '건', hits ? 'ok' : 'warn');
+}
+
+function scanText() {
+  var rows = scan.results.slice().sort(function (a, b) { return a.did < b.did ? -1 : 1; });
+  var out = [
+    '# G32 620d DID 스캔 결과',
+    '# 시각: ' + stamp(),
+    '# 차량: 2021 G32 620d (B47)',
+    '# 어댑터: ' + state.adapter,
+    '# 대상: ' + TARGETS[state.target].label + ' / 헤더 ' + (state.headers ? 'ON' : 'OFF') + ' / 공백 ' + (state.spaces ? 'ON' : 'OFF'),
+    '# 조회 ' + state.scanDids + '개 · 응답 ' + rows.length + '건',
+    '# DID | ECU | LEN | DATA(HEX) | ASCII'
+  ];
+  for (var i = 0; i < rows.length; i++) {
+    var u8 = Uint8Array.from(rows[i].bytes);
+    out.push(rows[i].did + ' | ' + (rows[i].ecu || '-') + ' | ' + rows[i].bytes.length + ' | ' + spacedHex(u8) + ' | ' + asciiOf(u8));
+  }
+  return out.join('\n') + '\n';
+}
+
+function scanCsv() {
+  var rows = scan.results.slice().sort(function (a, b) { return a.did < b.did ? -1 : 1; });
+  var out = ['did,label,ecu,len,hex,ascii'];
+  for (var i = 0; i < rows.length; i++) {
+    var u8 = Uint8Array.from(rows[i].bytes);
+    out.push([rows[i].did, '"' + (DID_LABEL[rows[i].did] || '') + '"', rows[i].ecu || '', rows[i].bytes.length, '"' + spacedHex(u8) + '"', '"' + asciiOf(u8) + '"'].join(','));
+  }
+  return out.join('\n') + '\n';
+}
+
+async function readOneDid() {
+  if (!ensureReady()) { return; }
+  var raw = String($('#did-input').value).replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+  if (raw.length !== 4) { toast('DID는 4자리 16진수입니다 (예: F190)', 'warn'); return; }
+  var btn = $('#btn-did-read');
+  btn.disabled = true;
+  var out = $('#did-out');
+  out.textContent = '읽는 중…';
+  try {
+    var r = await readDidRaw(raw, Math.max(state.timeout, 1500));
+    logBox.add('tx', obdCmd('22' + raw));
+    logBox.add('rx', String(r.text).trim() || '(응답 없음)');
+    if (r.pos.length) {
+      var lines = [];
+      for (var i = 0; i < r.pos.length; i++) {
+        var u8 = r.pos[i].data;
+        lines.push('[' + (r.pos[i].ecu || '—') + '] ' + spacedHex(u8) + '   | ' + asciiOf(u8));
+      }
+      out.innerHTML = lines.map(function (s) { return esc(s); }).join('<br>');
+      addScanResult(raw, r.pos[0].ecu, r.pos[0].data);
+      renderScan();
+      toast(raw + ' 응답 ' + r.pos.length + '건', 'ok');
+    } else if (r.neg.length) {
+      out.textContent = '부정 응답 — ' + nrcText(r.neg[0].nrc);
+      toast('부정 응답: ' + nrcText(r.neg[0].nrc), 'warn');
+    } else {
+      out.textContent = '응답 없음 (' + r.status + ')';
+      toast('응답 없음', 'warn');
+    }
+  } catch (e) {
+    out.textContent = '실패: ' + ((e && e.message) || e);
+  }
+  btn.disabled = false;
+}
+
+
+/* =========================================================================
+   8. 화면 상태 · 모니터
+   ========================================================================= */
+function updateChips(cls, text) {
+  var c = $('#ch-conn');
+  if (!state.connected) {
+    c.textContent = '미연결';
+    c.setAttribute('data-state', 'dim');
+  } else if (!state.initialized) {
+    c.textContent = '연결됨 · 초기화 전';
+    c.setAttribute('data-state', 'warn');
+  } else {
+    c.textContent = (state.device && state.device.name) ? state.device.name : '연결됨';
+    c.setAttribute('data-state', 'ok');
+  }
+  if (cls === 'run' && text) {
+    c.textContent = text;
+    c.setAttribute('data-state', 'run');
+  }
+  $('#ch-adapter').textContent = '어댑터 ' + (state.adapter || '—');
+  $('#ch-volt').textContent = '전압 ' + (state.voltage === null || state.voltage === undefined ? '—' : state.voltage.toFixed(1) + 'V');
+  $('#ch-proto').textContent = '프로토콜 ' + (state.protocol || '—');
+  $('#ch-count').textContent = '로그 ' + logBox.items.length;
+}
+
+function renderMonitor() {
+  var items = [
+    ['init', '어댑터 초기화 (ATZ ~ ATSP6)'],
+    ['vin', 'VIN · 배터리 전압 확인'],
+    ['dtc', '고장코드 조회 (03 + 19 02 FF)'],
+    ['id', '표준 식별자 스캔 (F180–F1FF)'],
+    ['m40', '측정 블록 4000–40FF'],
+    ['m41', '측정 블록 4100–41FF'],
+    ['m58', '측정 블록 5800–58FF'],
+    ['d0', 'D000–D0FF']
+  ];
+  var html = [];
+  var done = 0;
+  for (var i = 0; i < items.length; i++) {
+    var ok = !!state.flags[items[i][0]];
+    if (ok) { done += 1; }
+    html.push('<div class="step" data-s="' + (ok ? 'ok' : '') + '"><span class="sd"></span>' +
+      '<span>' + esc(items[i][1]) + '</span>' +
+      '<span class="sn mono">' + (ok ? '완료' : '대기') + '</span></div>');
+  }
+  var box = $('#monitor-check');
+  if (box) { box.innerHTML = html.join(''); }
+  var a = $('#m-scan'), b = $('#m-hit'), c = $('#m-log');
+  if (a) { a.textContent = String(state.scanDids); }
+  if (b) { b.textContent = String(scan.results.length); }
+  if (c) { c.textContent = String(logBox.items.length); }
+  var head = $('#ch-count');
+  if (head) { head.textContent = '로그 ' + logBox.items.length; }
+  var total = $('#monitor-total');
+  if (total) { total.textContent = done + '/' + items.length; }
+}
+
+function activateTab(name) {
+  $$('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
+  $$('.pane').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-pane') === name); });
+  if (name === 'monitor') { renderMonitor(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+
+/* =========================================================================
+   9. 이벤트 연결
+   ========================================================================= */
+function initUi() {
+  // 탭
+  $$('.tab').forEach(function (btn) {
+    btn.addEventListener('click', function () { activateTab(btn.getAttribute('data-tab')); });
+  });
+
+  // 연결
+  $('#btn-connect').addEventListener('click', function () { connectAdapter(false); });
+  $('#btn-connect-all').addEventListener('click', function () { connectAdapter(true); });
+  $('#btn-disconnect').addEventListener('click', function () { disconnectAdapter(); });
+  $('#btn-init').addEventListener('click', function () { runInit(); });
+
+  // 설정
+  $('#sel-target').addEventListener('change', async function (e) {
+    state.target = e.target.value;
+    $('#scan-target-note').textContent = '대상: ' + TARGETS[state.target].label;
+    if (state.connected && state.initialized) {
+      try { await applyTarget(); toast('대상 ECU를 바꿨습니다', 'ok'); }
+      catch (err) { logBox.add('err', '대상 변경 실패: ' + ((err && err.message) || err)); }
+    }
+  });
+  $('#sel-chunk').addEventListener('change', function (e) { state.chunk = parseInt(e.target.value, 10) || 20; });
+  $('#sel-write').addEventListener('change', function (e) { state.writeMode = e.target.value; });
+  $('#sel-timeout').addEventListener('change', function (e) { state.timeout = parseInt(e.target.value, 10) || 2000; });
+
+  // 기본 진단
+  $('#btn-volt').addEventListener('click', async function () {
+    if (!ensureReady()) { return; }
+    try { await readVoltage(false); } catch (e) { logBox.add('err', '전압 측정 실패: ' + ((e && e.message) || e)); }
+  });
+  $('#btn-volt-10').addEventListener('click', measureVoltage10);
+  $('#btn-vin').addEventListener('click', readVin);
+  $('#btn-dtc').addEventListener('click', readDtc);
+  $('#btn-basic-all').addEventListener('click', readBasicAll);
+
+  // 스캔
+  renderPresets();
+  $('#chk-custom').addEventListener('change', updateScanEstimate);
+  $('#did-from').addEventListener('input', updateScanEstimate);
+  $('#did-to').addEventListener('input', updateScanEstimate);
+  $('#scan-timeout').addEventListener('change', updateScanEstimate);
+  $('#btn-scan').addEventListener('click', function () { startScan(buildScanList()); });
+  $('#btn-scan-stop').addEventListener('click', function () {
+    scan.stop = true;
+    logBox.add('info', '중지 요청 · 현재 명령이 끝나면 멈춥니다');
+  });
+  $('#btn-scan-copy').addEventListener('click', function () {
+    if (!scan.results.length) { toast('복사할 결과가 없습니다', 'warn'); return; }
+    copyText(scanText(), '스캔 결과를 복사했습니다');
+  });
+  $('#btn-scan-csv').addEventListener('click', function () {
+    if (!scan.results.length) { toast('복사할 결과가 없습니다', 'warn'); return; }
+    copyText(scanCsv(), 'CSV를 복사했습니다');
+  });
+  $('#btn-scan-clear').addEventListener('click', function () { if (scan.running) { toast('스캔 중에는 지울 수 없습니다', 'warn'); return; } clearScan(); });
+  $('#btn-did-read').addEventListener('click', readOneDid);
+  $('#did-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { readOneDid(); } });
+
+  // 빠른 DID 칩
+  var quick = ['F190', 'F18C', 'F187', 'F188', 'F191', 'F195', 'F197'];
+  $('#quick-dids').innerHTML = quick.map(function (d) {
+    return '<button class="didchip" type="button" data-did="' + d + '">' + d + (DID_LABEL[d] ? ' <span class="dim">' + esc(DID_LABEL[d]) + '</span>' : '') + '</button>';
+  }).join('');
+  $$('#quick-dids .didchip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('#did-input').value = b.getAttribute('data-did');
+      readOneDid();
+    });
+  });
+
+  // 콘솔
+  var quickCmds = ['ATI', 'ATDP', 'ATRV', 'ATSP6', 'ATSP0', 'ATE0', 'ATE1', 'ATH1', 'ATH0', 'ATS0', 'ATS1', 'ATR0', 'ATZ', '0902', '03', '1902FF', '22F190', '22F18C'];
+  $('#quick').innerHTML = quickCmds.map(function (c) {
+    return '<button class="didchip" type="button" data-cmd="' + esc(c) + '">' + esc(c) + '</button>';
+  }).join('');
+  $$('#quick .didchip').forEach(function (b) {
+    b.addEventListener('click', function () { runConsole(b.getAttribute('data-cmd')); });
+  });
+  $('#btn-cmd').addEventListener('click', function () { runConsole($('#cmd-input').value); });
+  $('#cmd-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { runConsole($('#cmd-input').value); }
+  });
+  $('#btn-echo').addEventListener('click', async function () {
+    var on = /에코 끄기/.test($('#btn-echo').textContent);
+    await runConsole(on ? 'ATE0' : 'ATE1');
+    $('#btn-echo').textContent = on ? '에코 켜기' : '에코 끄기';
+  });
+  $('#btn-headers').addEventListener('click', async function () {
+    var off = /헤더 끄기/.test($('#btn-headers').textContent);
+    await runConsole(off ? 'ATH0' : 'ATH1');
+    $('#btn-headers').textContent = off ? '헤더 켜기' : '헤더 끄기';
+  });
+  $('#btn-spaces').addEventListener('click', async function () {
+    var on = /공백 켜기/.test($('#btn-spaces').textContent);
+    await runConsole(on ? 'ATS1' : 'ATS0');
+    $('#btn-spaces').textContent = on ? '공백 끄기' : '공백 켜기';
+  });
+  $('#chk-raw').addEventListener('change', function (e) { state.rawLog = e.target.checked; });
+
+  $('#btn-log-copy').addEventListener('click', function () {
+    copyText(logBox.text(), '로그를 복사했습니다 · 채팅에 붙여 주세요');
+  });
+  $('#btn-log-save').addEventListener('click', function () {
+    var blob = new Blob([logBox.text()], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'g32-620d-log-' + stamp().replace(/[: ]/g, '-') + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+  });
+  $('#btn-log-clear').addEventListener('click', function () { logBox.clear(); });
+
+  // 초기 화면
+  renderInitList();
+  renderScan();
+  renderMonitor();
+  updateChips();
+  updateScanEstimate();
+  renderVoltage();
+
+  logBox.add('info', 'G32 620d 진단 콘솔 1단계 · 읽기 전용');
+  if (!navigator.bluetooth) {
+    logBox.add('err', '이 브라우저/환경에서는 Web Bluetooth를 쓸 수 없습니다 (https 필요)');
+    $('#btn-connect').disabled = true;
+    $('#btn-connect-all').disabled = true;
+  }
+}
+
+async function runConsole(cmd) {
+  cmd = String(cmd == null ? '' : cmd).trim();
+  if (!cmd) { return; }
+  if (!state.connected) { toast('먼저 어댑터에 연결하세요', 'warn'); return; }
+  try {
+    var to = /^ATZ/i.test(cmd) ? 6000 : state.timeout;
+    await send(cmd, { timeout: to });
+  } catch (e) {
+    logBox.add('err', ((e && e.message) || e));
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initUi);
+} else {
+  initUi();
+}
+</script>
+</body>
+</html>
