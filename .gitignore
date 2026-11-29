@@ -1,0 +1,8 @@
+# 실차 스캔 로그는 VIN·주행 이력이 들어 있어 공개 저장소에 올리지 않는다.
+scans/
+
+# OS/에디터 부산물
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

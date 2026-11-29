@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#080c11">
-<meta name="description" content="BMW G32 620d (B47) · vLinker BM 4.0 Web Bluetooth 진단 콘솔 (1단계 읽기 전용)">
-<title>G32 620d 진단 콘솔 · 1단계</title>
+<meta name="description" content="BMW G32 620d (B47) · vLinker BM 4.0 Web Bluetooth 진단 콘솔 — DPF·배터리·엔진 실시간 대시보드 (읽기 전용)">
+<title>G32 620d 진단 콘솔 · 2단계 대시보드</title>
 <style>
   :root{
     --bg:#080c11; --bg2:#0b1118; --card:#121a23; --card2:#16202b;
@@ -253,12 +253,50 @@
   #toast.warn{border-color:#614a12}
   #toast.bad{border-color:#5e2323}
 
+  /* ---------- 2단계 대시보드 ---------- */
+  .dash-bar{margin-bottom:14px}
+  .dash-bar .row{align-items:center;gap:12px}
+  .dash-meta{font-size:12.5px;color:var(--dim2);margin-left:auto;text-align:right;line-height:1.45}
+  .dash-grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .dash-head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:2px}
+  .dash-head h2{margin:0}
+  .dash-num{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:52px;font-weight:700;letter-spacing:-2px;line-height:1;
+    font-variant-numeric:tabular-nums;display:flex;align-items:baseline;color:#eef6ff;
+  }
+  .dash-num small{font-size:19px;font-weight:600;letter-spacing:0;color:var(--dim);margin-left:3px}
+  .dash-pair{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+  .dash-pair .side{display:flex;flex-direction:column;gap:5px;align-items:flex-end;text-align:right}
+  .side .num2{font-family:ui-monospace,Menlo,monospace;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;color:#dbeaf8}
+  .side .num2 small{font-size:12px;color:var(--dim);margin-left:3px;font-weight:600}
+  .dash-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;margin-top:13px}
+  .dkv{background:#0b131c;border:1px solid #1c2735;border-radius:11px;padding:9px 11px;min-width:0}
+  .dkv .k{font-size:10.5px;font-weight:750;letter-spacing:.4px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dkv .v{font-family:ui-monospace,Menlo,monospace;font-size:18.5px;font-weight:700;color:#dbeaf8;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dkv .v small{font-size:11.5px;font-weight:600;color:var(--dim);margin-left:2px}
+  .dkv .v.tx{font-family:inherit;font-size:14px;font-weight:700;letter-spacing:-.1px}
+  .dkv .v.tx small{display:block;font-size:11px;font-weight:600;color:var(--dim2);margin:2px 0 0;white-space:normal;line-height:1.35}
+  .dkv.wide{grid-column:span 2}
+  .dkv .pill{font-size:10.5px;padding:2px 7px;margin-top:5px;display:inline-flex}
+  .dkv .v small.sub{display:block;font-size:10.5px;font-weight:600;color:var(--dim2);margin:2px 0 0;white-space:normal;line-height:1.35}
+  .dkv .dsub{font-size:10.5px;color:var(--dim2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1px}
+  .scale{display:flex;justify-content:space-between;font-size:10.5px;color:#5b7288;margin-top:5px;font-variant-numeric:tabular-nums}
+  .fill.ok{background:linear-gradient(90deg,#1f8f6a,#34d399)}
+  .fill.warn{background:linear-gradient(90deg,#b4801a,#fbbf24)}
+  .fill.bad{background:linear-gradient(90deg,#b03a3a,#f87171)}
+  .dash-foot{max-width:1180px;margin:14px auto 0;padding:0 16px;font-size:11.5px;color:#54697f;line-height:1.6}
+
   @media (max-width:560px){
     .big{font-size:44px}
     .brand p{display:none}
     .tabs{top:61px}
     .pane{padding:12px 10px 6px}
     .card{padding:13px;border-radius:14px}
+    .dash-num{font-size:42px}
+    .dash-kv{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+    .dkv .v{font-size:16.5px}
+    .dash-meta{width:100%;text-align:left;margin-left:0}
   }
 </style>
 </head>
@@ -270,7 +308,7 @@
       <div class="logo">G32</div>
       <div>
         <h1>620d 진단 콘솔</h1>
-        <p>BMW G32 620d (B47) · vLinker BM 4.0 · Web Bluetooth · 1단계 읽기 전용</p>
+        <p>BMW G32 620d (B47) · vLinker BM 4.0 · DPF·배터리 대시보드 · 읽기 전용</p>
       </div>
     </div>
     <div class="chips">
@@ -285,6 +323,7 @@
 
 <nav class="tabs" id="tabs">
   <button class="tab active" data-tab="connect" type="button">연결</button>
+  <button class="tab" data-tab="dash" type="button">대시보드</button>
   <button class="tab" data-tab="basic" type="button">기본 진단</button>
   <button class="tab" data-tab="scan" type="button">DID 스캔</button>
   <button class="tab" data-tab="monitor" type="button">모니터</button>
@@ -387,10 +426,135 @@
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">2</span><span>배터리 전압 · VIN · 고장코드 읽기</span></div>
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">3</span><span>DDE DID 스캔 (핵심 101개 · DPF 44xx / 배기온 43xx / 배터리 40xx·58xx)</span></div>
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">4</span><span>로그 전체 복사 → 공유</span></div>
-        <div class="step"><span class="sd"></span><span class="sc">2단계</span><span>받은 로그로 620d 전용 DPF·배터리 수식과 UI 확정</span></div>
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">2단계</span><span>대시보드에서 DPF·배터리·엔진 값을 27개 DID로 실시간 조회</span></div>
       </div>
       <div class="note" style="margin-top:12px">
         스캔은 <b>읽기(22 XX XX)</b>만 합니다. 차에 부담이 없는 조회 명령이라 여러 번 돌려도 안전합니다.
+      </div>    </div>
+  </div>
+</section>
+
+<!-- ============================ 대시보드 ============================ -->
+<section class="pane" data-pane="dash">
+  <div class="card dash-bar">
+    <div class="row between">
+      <div class="row">
+        <button class="btn primary" id="btn-dash-read" type="button">대시보드 읽기</button>
+        <label class="chk" for="chk-dash-auto"><input type="checkbox" id="chk-dash-auto"> 자동 갱신 (3초)</label>
+        <button class="btn sm ghost" id="btn-dash-sample" type="button">샘플 값</button>
+      </div>
+      <div class="dash-meta mono" id="dash-meta">아직 읽지 않음</div>
+    </div>
+    <div class="track" id="dash-prog" style="margin-top:11px;display:none"><div class="fill" id="dash-bar"></div></div>
+    <div class="note warn" id="dash-miss" style="display:none;margin-top:10px"></div>
+  </div>
+
+  <div class="grid dash-grid">
+    <!-- ---------- DPF ---------- -->
+    <div class="card">
+      <div class="dash-head">
+        <h2>🔥 DPF 상태 <span class="tagm">44xx · 434x</span></h2>
+        <span class="pill" id="dpf-badge">—</span>
+      </div>
+      <p class="sub" id="dpf-sub" style="margin:4px 0 12px">검댕 · 재 · 차압 · 배기온 · 재생 이력</p>
+
+      <div class="dash-pair">
+        <div class="metric">
+          <div class="lbl">측정 검댕 44AC</div>
+          <div class="dash-num" id="dpf-soot">—<small>g</small></div>
+        </div>
+        <div class="side">
+          <div class="lbl">시뮬레이션 44C1</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="num2" id="dpf-sim">—</span>
+            <span class="pill" id="dpf-sim-badge">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="track" style="margin-top:13px"><div class="fill" id="dpf-bar"></div></div>
+      <div class="scale"><span>0 g</span><span>20 g</span><span>27 g</span><span>30 g</span></div>
+
+      <div class="dash-kv">
+        <div class="dkv"><div class="k">Oil Ash 44BD</div><div class="v" id="dpf-ash">—<small>g</small></div></div>
+        <div class="dkv"><div class="k">차압 44F8</div><div class="v" id="dpf-dp">—<small>hPa</small></div></div>
+        <div class="dkv"><div class="k">촉매 전 4347</div><div class="v" id="dpf-tcat">—<small>°C</small></div></div>
+        <div class="dkv"><div class="k">DPF 전 434A</div><div class="v" id="dpf-tdpf">—<small>°C</small></div></div>
+        <div class="dkv wide"><div class="k">재생 요청 44BB · 중단 44C0 · 금지 44C2</div><div class="v tx" id="dpf-regen">—</div></div>
+        <div class="dkv"><div class="k">재생 후 44BF</div><div class="v" id="dpf-since">—<small>km</small></div></div>
+        <div class="dkv"><div class="k">평균 주기 44C7</div><div class="v" id="dpf-cycle">—<small>km</small></div></div>
+        <div class="dkv"><div class="k">누적 성공 44B8</div><div class="v" id="dpf-count">—<small>회</small></div></div>
+      </div>
+    </div>
+
+    <!-- ---------- 배터리 ---------- -->
+    <div class="card">
+      <div class="dash-head">
+        <h2>🔋 배터리 · 충전 <span class="tagm">43Cx · 58xx · 40Ax</span></h2>
+        <span class="pill" id="bat-badge">—</span>
+      </div>
+      <p class="sub" id="bat-sub" style="margin:4px 0 12px">전압 · 충전량(SoC) · 수명(SoH) · 온도</p>
+
+      <div class="dash-pair">
+        <div class="metric">
+          <div class="lbl">전압 43C1</div>
+          <div class="dash-num" id="bat-volt">—<small>V</small></div>
+        </div>
+        <div class="side">
+          <div class="lbl">충전량 SoC 43C2</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="num2" id="bat-soc">—</span>
+            <span class="pill" id="bat-soc-badge">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="track" style="margin-top:13px"><div class="fill" id="bat-bar"></div></div>
+      <div class="scale"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+
+      <div class="dash-kv">
+        <div class="dkv"><div class="k">수명 SoH 5899</div><div class="v" id="bat-soh">—<small>%</small></div><span class="pill" id="bat-soh-badge" style="display:none"></span></div>
+        <div class="dkv"><div class="k">배터리 온도 5868</div><div class="v" id="bat-temp">—<small>°C</small></div></div>
+        <div class="dkv wide"><div class="k">정격 · 타입 40A9</div><div class="v tx" id="bat-cap">—</div></div>
+        <div class="dkv"><div class="k">교체 이력 40AA</div><div class="v tx" id="bat-swap">—</div></div>
+        <div class="dkv"><div class="k">내부저항 40AB</div><div class="v" id="bat-res">—<small>mΩ</small></div><div class="dsub" id="bat-res-sub"></div></div>
+        <div class="dkv"><div class="k">암전류 40AE</div><div class="v" id="bat-quiet">—<small>mA</small></div><div class="dsub" id="bat-quiet-sub"></div></div>
+      </div>
+    </div>
+
+    <!-- ---------- 엔진 ---------- -->
+    <div class="card">
+      <div class="dash-head">
+        <h2>⚙️ 엔진 · 주행 <span class="tagm">42xx · 46xx · 4Cxx · 50xx</span></h2>
+        <span class="pill" id="eng-badge">—</span>
+      </div>
+      <p class="sub" style="margin:4px 0 12px">회전수 · 차속 · 냉각수 · 오일 · 외기 · 주행거리</p>
+
+      <div class="dash-pair">
+        <div class="metric">
+          <div class="lbl">엔진 회전수 427F</div>
+          <div class="dash-num" id="eng-rpm">—<small>rpm</small></div>
+        </div>
+        <div class="side">
+          <div class="lbl">차속 4C17</div>
+          <div class="num2" id="eng-speed">—<small>km/h</small></div>
+        </div>
+      </div>
+
+      <div class="dash-kv" style="margin-top:18px">
+        <div class="dkv"><div class="k">냉각수 4619</div><div class="v" id="eng-cool">—<small>°C</small></div></div>
+        <div class="dkv"><div class="k">엔진오일 42BF</div><div class="v" id="eng-oil">—<small>°C</small></div></div>
+        <div class="dkv"><div class="k">외기온 50A6</div><div class="v" id="eng-amb">—<small>°C</small></div></div>
+        <div class="dkv"><div class="k">주행거리 46B1</div><div class="v" id="eng-odo">—<small>km</small></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>이 화면이 읽는 것</h2>
+      <p class="sub" style="margin-bottom:10px">BMW DDE <span class="mono">6F1 → 612 (ATCEA 12)</span> 기준으로 <b>27개 DID만</b> 순차 조회합니다(보통 1~2초). 읽기 전용 <span class="mono">22 XX XX</span>뿐이고, 응답 에코(<span class="mono">62 XX XX</span>)가 요청한 DID와 일치하는 값만 표시합니다.</p>
+      <div class="note">
+        <b>해석 기준</b> — 검댕 배지: 20 g 미만 여유, 20~27 g 보통, 27 g 이상 재생 임박. SoH는 ECU 품질값(<span class="mono">589A</span>)이 0이면 <b>(참고값)</b>으로 표시합니다. <span class="mono">40AC</span>(실측 용량)는 배율 불일치로 뺐습니다.
+        정비 판단은 BMW ISTA 등 공식 진단기로 확인하세요.
       </div>
     </div>
   </div>
@@ -619,7 +783,7 @@
 </section>
 
 <footer>
-  G32 620d 진단 콘솔 · 1단계 (읽기 전용) · 단일 HTML · 외부 라이브러리 없음<br>
+  G32 620d 진단 콘솔 · 2단계 DPF·배터리 대시보드 (읽기 전용) · 단일 HTML · 외부 라이브러리 없음<br>
   이 화면의 값은 참고용입니다. 정비 판단은 BMW ISTA 등 공식 진단기로 확인하세요.
 </footer>
 
@@ -846,6 +1010,29 @@ function parseUds19(msgs) {
   }
   return out;
 }
+
+/* 22 XX XX 응답을 긍정/부정으로 나눈다.
+   긍정은 응답 앞 3바이트가 요청한 DID 에코(62 XX XX)와 같을 때만 채택한다.
+   다른 DID의 에코나 프레임 꼬리 오염은 echoMiss로 세고 데이터로 쓰지 않는다. */
+function decodeDid22Msgs(msgs, did) {
+  var s = String(did == null ? '' : did).replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+  var hi = parseInt(s.slice(0, 2), 16);
+  var lo = parseInt(s.slice(2, 4), 16);
+  var pos = [], neg = [], echoMiss = 0;
+  for (var i = 0; i < msgs.length; i++) {
+    var p = msgs[i].payload;
+    if (p.length >= 3 && p[0] === 0x62) {
+      if (p[1] === hi && p[2] === lo) {
+        pos.push({ ecu: msgs[i].ecu, data: p.slice(3), declared: msgs[i].declared || 0 });
+      } else {
+        echoMiss += 1;
+      }
+    } else if (p.length >= 3 && p[0] === 0x7f && p[1] === 0x22) {
+      neg.push({ ecu: msgs[i].ecu, nrc: p[2] });
+    }
+  }
+  return { pos: pos, neg: neg, echoMiss: echoMiss };
+}
 /* ===== @core:end ===== */
 
 
@@ -900,6 +1087,7 @@ var TARGETS = {
    n: 표시 이름 / u: 단위 / m: 배율 / a: 오프셋 / l: 바이트 길이 / x: 복합블록(값 계산 안 함)
    값 = raw(big-endian, l바이트) × m + a
    ------------------------------------------------------------------------- */
+/* ===== @spec:start ===== */
 var DID_SPEC = {
   /* --- DPF 핵심 --- */
   '44BE': { n: 'DPF 러스(그을음) 질량', u: 'g', m: 0.01525902, a: 0, l: 2 },
@@ -1081,6 +1269,230 @@ function didValueText(did, bytes) {
   var v = raw * (sp.m == null ? 1 : sp.m) + (sp.a || 0);
   return fmtNum(v, sp.m) + (sp.u ? ' ' + sp.u : '');
 }
+/* ===== @spec:end ===== */
+
+
+/* =========================================================================
+   1-b. 2단계 대시보드 — 순수 디코딩 (DOM 없음)
+   Node/Python 단위 테스트가 @core + @spec + @dash 블록을 그대로 추출해 실행한다.
+   ========================================================================= */
+/* ===== @dash:start ===== */
+
+/* 대시보드가 읽는 DID — 배열 순서가 곧 조회 순서다 (27개) */
+var DASH_READ = [
+  /* DPF */
+  '44AC', '44C1', '44BD', '44F8', '4347', '434A', '44BB', '44C0', '44C2',
+  '44BF', '44C7', '44B8',
+  /* 배터리 */
+  '43C1', '43C2', '5899', '589A', '5868', '40A9', '40AA', '40AB', '40AE',
+  /* 엔진·주행 */
+  '427F', '4C17', '4619', '42BF', '50A6', '46B1'
+];
+
+/* 2026-11-29 14:38 실차 스캔(scans/2026-11-29-dpf-scan.txt)의 27개 DID 응답 HEX.
+   [샘플 값] 버튼이 이 값으로 ISO-TP 프레임을 만들어 실제 파싱 경로를 그대로 통과시킨다. */
+var DASH_SAMPLE_HEX = {
+  '44AC': '00A0', '44C1': '0B7C', '44BD': '025C', '44F8': '55C2',
+  '4347': '838B', '434A': '83B7', '44BB': '00', '44C0': '0000', '44C2': '00',
+  '44BF': '00029222', '44C7': '00EC', '44B8': '00CD',
+  '43C1': '3888', '43C2': 'BF', '5899': 'CD', '589A': '80', '5868': '90',
+  '40A9': '5A025A025A8402E200', '40AA': '00000000001DA00000',
+  '40AB': '051808C1352626282723', '40AE': '18181A1A1A18010101010101000201010100',
+  '427F': '2126', '4C17': '7FFF', '4619': '8C9D', '42BF': '81CA',
+  '50A6': '0B28', '46B1': '0000BB9D'
+};
+var DASH_SAMPLE_LABEL = '2026-11-29 14:38 스캔';
+
+/* 소수 자리 고정 + 천단위 쉼표 */
+function fmtFixed(v, d) {
+  if (v === null || v === undefined || v === '' || isNaN(v)) { return '—'; }
+  var p = Math.pow(10, d);
+  var s = (Math.round(v * p) / p).toFixed(d);
+  var parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
+
+function beU16(b, o) { return ((b[o] & 255) << 8) | (b[o + 1] & 255); }
+function beU32(b, o) {
+  return ((b[o] & 255) * 16777216) + ((b[o + 1] & 255) << 16) + ((b[o + 2] & 255) << 8) + (b[o + 3] & 255);
+}
+
+/* 단일 수치 DID → 값. 길이가 모자라거나 복합블록이면 null */
+function dashScalar(did, bytes) {
+  var sp = DID_SPEC[did];
+  if (!sp || sp.x || !sp.l || !bytes || bytes.length < sp.l) { return null; }
+  var raw = 0;
+  for (var i = 0; i < sp.l; i++) { raw = raw * 256 + (bytes[i] & 255); }
+  return raw * (sp.m == null ? 1 : sp.m) + (sp.a || 0);
+}
+
+/* ── 상태 판정 ─────────────────────────────────────────── */
+function sootState(g) {
+  if (g === null || g === undefined || isNaN(g)) { return { cls: '', label: '—', rank: 0 }; }
+  if (g < 20) { return { cls: 'ok', label: '여유', rank: 1 }; }
+  if (g < 27) { return { cls: 'warn', label: '보통', rank: 2 }; }
+  return { cls: 'bad', label: '재생 임박', rank: 3 };
+}
+
+function socState(p) {
+  if (p === null || p === undefined || isNaN(p)) { return { cls: '', label: '—' }; }
+  if (p >= 50) { return { cls: 'ok', label: '양호' }; }
+  if (p >= 30) { return { cls: 'warn', label: '낮음' }; }
+  return { cls: 'bad', label: '매우 낮음' };
+}
+
+function sohState(p) {
+  if (p === null || p === undefined || isNaN(p)) { return { cls: '', label: '—' }; }
+  if (p >= 80) { return { cls: 'ok', label: '양호' }; }
+  if (p >= 60) { return { cls: 'warn', label: '노화 진행' }; }
+  return { cls: 'bad', label: '교체 검토' };
+}
+
+/* 12V 전압 판정 — 기본 진단 탭(voltClass)과 같은 기준 */
+function voltState(v) {
+  if (v === null || v === undefined || isNaN(v)) { return { cls: '', label: '—' }; }
+  if (v >= 13.2) { return { cls: 'ok', label: '충전 중' }; }
+  if (v >= 12.4) { return { cls: 'ok', label: '양호' }; }
+  if (v >= 12.0) { return { cls: 'warn', label: '조금 낮음' }; }
+  return { cls: 'bad', label: '낮음' };
+}
+
+/* 재생 상태 코드 — 4=실행 중, 6=요청 (G05 25d 관측), 0=없음 */
+function regenReqText(c) {
+  if (c === null || c === undefined || isNaN(c)) { return '—'; }
+  if (c === 0) { return '요청 없음'; }
+  if (c === 4) { return '재생 실행 중 (코드 4)'; }
+  if (c === 6) { return '재생 요청됨 (코드 6)'; }
+  return '코드 ' + fmtFixed(c, 0);
+}
+function regenStopText(c) {
+  if (c === null || c === undefined || isNaN(c)) { return '—'; }
+  return c === 0 ? '중단 없음' : '중단 코드 ' + fmtFixed(c, 0);
+}
+function regenLockText(c) {
+  if (c === null || c === undefined || isNaN(c)) { return '—'; }
+  return c === 0 ? '금지 아님' : '재생 금지 (코드 ' + fmtFixed(c, 0) + ')';
+}
+
+/* ── 복합블록 (scans/2026-11-29-blocks-decoded.txt 의 필드 순서 그대로) ── */
+var BATTERY_TYPE = { 0: '미지정', 1: '납산', 2: 'AGM', 3: 'EFB', 4: 'Gel' };
+function batTypeName(t) { return BATTERY_TYPE[t] || ('타입 ' + t); }
+
+/* 40A9 (9 byte): 코딩 용량·타입 / 원본 용량·타입 / 측정 용량 / 측정 품질(-126) / 검지 타입 / AGM 품질(-126) / 오장착 */
+function decode40A9(b) {
+  if (!b || b.length < 9) { return null; }
+  return {
+    codedAh: b[0], codedType: b[1],
+    origAh: b[2], origType: b[3],
+    measuredAh: b[4], measuredQ: b[5] - 126,
+    detectedType: b[6], agmQ: b[7] - 126, wrong: b[8]
+  };
+}
+
+/* 40AA (9 byte): 교체 횟수 / 마지막·전전 교체 km(u16) / 마지막·전전 교체 일수(u16) */
+function decode40AA(b) {
+  if (!b || b.length < 9) { return null; }
+  return {
+    count: b[0], kmLast: beU16(b, 1), kmPrev: beU16(b, 3),
+    daysLast: beU16(b, 5), daysPrev: beU16(b, 7)
+  };
+}
+
+/* 40AB (10 byte): 초기(u16) / 현재(u16) / 품질(u8) ×0.002 mΩ, 이력 5개(u8) ×0.1 mΩ */
+function decode40AB(b) {
+  if (!b || b.length < 10) { return null; }
+  return {
+    initial: beU16(b, 0) * 0.002,
+    current: beU16(b, 2) * 0.002,
+    quality: b[4] * 0.002,
+    history: [b[5] / 10, b[6] / 10, b[7] / 10, b[8] / 10, b[9] / 10]
+  };
+}
+
+/* 40AE (18 byte): 최근 6회 암전류(mA) + 위반 카운터 */
+function decode40AE(b) {
+  if (!b || b.length < 6) { return null; }
+  var q = [b[0], b[1], b[2], b[3], b[4], b[5]];
+  var min = q[0], max = q[0];
+  for (var i = 1; i < q.length; i++) {
+    if (q[i] < min) { min = q[i]; }
+    if (q[i] > max) { max = q[i]; }
+  }
+  return { latest: q[0], list: q, min: min, max: max };
+}
+
+/* ── 카드 모델 — 화면에 그릴 문자열까지 여기서 만든다(테스트가 이 값을 검사) ── */
+function dashModel(values) {
+  var b = function (did) { return values && values[did] ? values[did] : null; };
+  var g = function (did) { return dashScalar(did, b(did)); };
+
+  /* --- DPF --- */
+  var soot = g('44AC'), sim = g('44C1');
+  var sSoot = sootState(soot), sSim = sootState(sim);
+  var worst = sSim.rank > sSoot.rank ? sSim : sSoot;
+  var ash = g('44BD'), dp = g('44F8');
+  var tCat = g('4347'), tDpf = g('434A');
+  var req = g('44BB'), stop = g('44C0'), lock = g('44C2');
+  var since = g('44BF');            /* km */
+  var cycle = g('44C7'), cnt = g('44B8');
+
+  var dpf = {
+    soot: soot, sootText: fmtFixed(soot, 1), sim: sim, simText: fmtFixed(sim, 1),
+    sootState: sSoot, simState: sSim,
+    state: { cls: worst.cls, label: worst.label, from: worst.rank === 0 ? '' : (worst === sSim ? '시뮬' : '측정') },
+    ash: ash, ashText: fmtFixed(ash, 2),
+    dp: dp, dpText: fmtFixed(dp, 2),
+    tCat: tCat, tCatText: fmtFixed(tCat, 1),
+    tDpf: tDpf, tDpfText: fmtFixed(tDpf, 1),
+    req: req, stop: stop, lock: lock,
+    regenText: (req === null && stop === null && lock === null) ? '—' : (regenReqText(req) + ' · ' + regenStopText(stop) + ' · ' + regenLockText(lock)),
+    since: since, sinceText: since === null ? '—' : fmtFixed(since, 1),
+    cycle: cycle, cycleText: fmtFixed(cycle, 0),
+    count: cnt, countText: fmtFixed(cnt, 0),
+    gap: (soot === null || sim === null) ? null : Math.round((sim - soot) * 10) / 10,
+    gapText: (soot === null || sim === null) ? '' : fmtFixed(Math.abs(sim - soot), 1)
+  };
+
+  /* --- 배터리 --- */
+  var volt = g('43C1'), soc = g('43C2'), soh = g('5899'), sohQ = g('589A'), btemp = g('5868');
+  var b9 = decode40A9(b('40A9'));
+  var baa = decode40AA(b('40AA'));
+  var bab = decode40AB(b('40AB'));
+  var bae = decode40AE(b('40AE'));
+
+  var battery = {
+    volt: volt, voltText: fmtFixed(volt, 2), voltState: voltState(volt),
+    soc: soc, socText: fmtFixed(soc, 0), socState: socState(soc),
+    soh: soh, sohText: fmtFixed(soh, 0), sohState: sohState(soh),
+    sohQuality: sohQ, sohReference: (sohQ === null || sohQ === undefined) ? null : (sohQ === 0),
+    temp: btemp, tempText: fmtFixed(btemp, 0),
+    capText: b9 ? fmtFixed(b9.codedAh, 0) + ' Ah · ' + batTypeName(b9.codedType) : '—',
+    capSub: b9 ? ('측정 ' + fmtFixed(b9.measuredAh, 0) + ' Ah · AGM 품질 ' + fmtFixed(b9.agmQ, 0) + '% · ' + (b9.wrong ? '오장착 의심' : '오장착 없음')) : '',
+    swapText: baa ? ('교체 ' + fmtFixed(baa.count, 0) + '회') : '—',
+    swapSub: baa ? ('설치 시점 ' + fmtFixed(baa.daysLast, 0) + '일 · ' + fmtFixed(baa.kmLast, 0) + ' km') : '',
+    resText: bab ? fmtFixed(bab.current, 2) : '—',
+    resSub: bab ? ('초기 ' + fmtFixed(bab.initial, 2) + ' mΩ') : '',
+    quietText: bae ? fmtFixed(bae.latest, 0) : '—',
+    quietSub: bae ? ('최근 6회 ' + fmtFixed(bae.min, 0) + '~' + fmtFixed(bae.max, 0) + ' mA') : ''
+  };
+
+  /* --- 엔진·주행 --- */
+  var rpm = g('427F'), speed = g('4C17'), cool = g('4619');
+  var oil = g('42BF'), amb = g('50A6'), odo = g('46B1');
+  var engine = {
+    rpm: rpm, rpmText: fmtFixed(rpm, 0),
+    speed: speed, speedText: fmtFixed(speed, 0),
+    speedState: (speed === null) ? { cls: '', label: '—' } : (speed < 1 ? { cls: '', label: '정지' } : { cls: 'ok', label: '주행 중' }),
+    cool: cool, coolText: fmtFixed(cool, 1),
+    oil: oil, oilText: fmtFixed(oil, 1),
+    ambient: amb, ambientText: fmtFixed(amb, 1),
+    odo: odo, odoText: fmtFixed(odo, 0)
+  };
+
+  return { dpf: dpf, battery: battery, engine: engine };
+}
+/* ===== @dash:end ===== */
 
 var NRC = {
   0x10: '일반 거절', 0x11: '서비스 미지원', 0x12: '서브펑션 미지원', 0x13: '길이 오류',
@@ -1329,6 +1741,7 @@ function onGattDisconnected() {
   state.notifyChar = null;
   if (state.pending && !state.pending.done) { state.pending.finish(); }
   if (was) { logBox.add('info', '연결이 끊어졌습니다'); }
+  if (dash.auto) { dashAuto(false); }
   $('#btn-disconnect').disabled = true;
   $('#btn-connect').disabled = false;
   $('#btn-connect-all').disabled = false;
@@ -1832,24 +2245,9 @@ async function readBasicAll() {
    ========================================================================= */
 function decodeDid22(text, did) {
   var msgs = parseMessages(text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
-  var dropped = parseMessages.dropped || 0;
-  var hi = parseInt(did.slice(0, 2), 16);
-  var lo = parseInt(did.slice(2, 4), 16);
-  var pos = [], neg = [], echoMiss = 0;
-  for (var i = 0; i < msgs.length; i++) {
-    var p = msgs[i].payload;
-    if (p.length >= 3 && p[0] === 0x62) {
-      /* 응답 앞 3바이트가 요청한 DID 에코(62 XX XX)와 같을 때만 데이터로 채택 */
-      if (p[1] === hi && p[2] === lo) {
-        pos.push({ ecu: msgs[i].ecu, data: p.slice(3), declared: msgs[i].declared || 0 });
-      } else {
-        echoMiss += 1;
-      }
-    } else if (p.length >= 3 && p[0] === 0x7f && p[1] === 0x22) {
-      neg.push({ ecu: msgs[i].ecu, nrc: p[2] });
-    }
-  }
-  return { pos: pos, neg: neg, echoMiss: echoMiss, dropped: dropped };
+  var d = decodeDid22Msgs(msgs, did);
+  d.dropped = parseMessages.dropped || 0;
+  return d;
 }
 
 async function readDidRaw(did, timeout) {
@@ -2204,6 +2602,305 @@ async function readOneDid() {
 
 
 /* =========================================================================
+   7-b. 2단계 대시보드 — 읽기 · 렌더 · 자동 갱신
+   ========================================================================= */
+var dash = {
+  values: {}, misses: [], at: 0, ms: 0, done: 0, total: DASH_READ.length,
+  running: false, auto: false, timer: null, sample: false
+};
+
+function paintVal(id, text, unit) {
+  var el = document.getElementById(id);
+  if (!el) { return; }
+  el.innerHTML = esc(text == null || text === '' ? '—' : text) + (unit ? '<small>' + esc(unit) + '</small>' : '');
+}
+function paintMainSub(id, main, sub, unit) {
+  var el = document.getElementById(id);
+  if (!el) { return; }
+  el.innerHTML = esc(main == null || main === '' ? '—' : main) +
+    (unit ? '<small>' + esc(unit) + '</small>' : '') +
+    (sub ? '<small class="sub">' + esc(sub) + '</small>' : '');
+}
+function paintText(id, text) {
+  var el = document.getElementById(id);
+  if (!el) { return; }
+  el.textContent = (text == null || text === '') ? '—' : text;
+}
+function paintPill(id, label, cls) {
+  var el = document.getElementById(id);
+  if (!el) { return; }
+  if (label === '—' || label == null) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.textContent = label;
+  el.className = 'pill ' + (cls || '');
+}
+function paintDsub(id, text) {
+  var el = document.getElementById(id);
+  if (!el) { return; }
+  el.textContent = text || '';
+}
+
+function renderDashboard() {
+  var m = dashModel(dash.values);
+  var d = m.dpf, b = m.battery, e = m.engine;
+
+  /* ---------- DPF ---------- */
+  paintVal('dpf-soot', d.sootText, 'g');
+  paintVal('dpf-sim', d.simText, 'g');
+  paintPill('dpf-badge', d.state.label, d.state.cls);
+  paintPill('dpf-sim-badge', d.simState.label, d.simState.cls);
+  var dsub = document.getElementById('dpf-sub');
+  if (dsub) {
+    dsub.textContent = (d.soot === null && d.sim === null)
+      ? '검땡 · 재 · 차압 · 배기온 · 재생 이력'
+      : ('측정 ' + d.sootText + ' g · 시뮬레이션 ' + d.simText + ' g' +
+        (d.gap === null ? '' : ' (차이 ' + d.gapText + ' g)') +
+        (d.state.from ? ' · 배지는 ' + d.state.from + ' 기준' : ''));
+  }
+  var bar = document.getElementById('dpf-bar');
+  if (bar) {
+    var pct = d.soot === null ? 0 : Math.min(100, Math.max(0, (d.soot / 30) * 100));
+    bar.style.width = pct + '%';
+    bar.className = 'fill ' + (d.sootState.cls || '');
+  }
+  paintVal('dpf-ash', d.ashText, 'g');
+  paintVal('dpf-dp', d.dpText, 'hPa');
+  paintVal('dpf-tcat', d.tCatText, '°C');
+  paintVal('dpf-tdpf', d.tDpfText, '°C');
+  paintText('dpf-regen', d.regenText);
+  paintVal('dpf-since', d.sinceText, 'km');
+  paintVal('dpf-cycle', d.cycleText, 'km');
+  paintVal('dpf-count', d.countText, '회');
+
+  /* ---------- 배터리 ---------- */
+  paintVal('bat-volt', b.voltText, 'V');
+  paintVal('bat-soc', b.socText, '%');
+  paintPill('bat-badge', b.voltState.label, b.voltState.cls);
+  paintPill('bat-soc-badge', b.socState.label, b.socState.cls);
+  paintVal('bat-soh', b.sohText, '%');
+  paintPill('bat-soh-badge', b.sohReference === null ? '—' : (b.sohReference ? '참고값' : b.sohState.label),
+    b.sohReference === null ? '' : (b.sohReference ? 'warn' : b.sohState.cls));
+  paintVal('bat-temp', b.tempText, '°C');
+  paintMainSub('bat-cap', b.capText, b.capSub);
+  paintMainSub('bat-swap', b.swapText, b.swapSub);
+  paintVal('bat-res', b.resText, 'mΩ');
+  paintDsub('bat-res-sub', b.resSub);
+  paintVal('bat-quiet', b.quietText, 'mA');
+  paintDsub('bat-quiet-sub', b.quietSub);
+  var bbar = document.getElementById('bat-bar');
+  if (bbar) {
+    var sp = b.soc === null ? 0 : Math.min(100, Math.max(0, b.soc));
+    bbar.style.width = sp + '%';
+    bbar.className = 'fill ' + (b.socState.cls || '');
+  }
+  var bsub = document.getElementById('bat-sub');
+  if (bsub) {
+    bsub.textContent = b.soh === null
+      ? '전압 · 충전량(SoC) · 수명(SoH) · 온도'
+      : ('SoH ' + b.sohText + ' %' + (b.sohReference ? ' — ECU 풁질값이 0이라 참고값입니다' : ' · ' + b.sohState.label));
+  }
+
+  /* ---------- 엔진 ---------- */
+  paintVal('eng-rpm', e.rpmText, 'rpm');
+  paintVal('eng-speed', e.speedText, 'km/h');
+  paintPill('eng-badge', e.speedState.label, e.speedState.cls);
+  paintVal('eng-cool', e.coolText, '°C');
+  paintVal('eng-oil', e.oilText, '°C');
+  paintVal('eng-amb', e.ambientText, '°C');
+  paintVal('eng-odo', e.odoText, 'km');
+}
+
+function renderDashMeta() {
+  var el = document.getElementById('dash-meta');
+  if (!el) { return; }
+  if (dash.running) { el.textContent = '읽는 중 ' + dash.done + ' / ' + dash.total; return; }
+  if (!dash.at) { el.textContent = '아직 읽지 않음'; return; }
+  var got = dash.total - dash.misses.length;
+  var s = dash.sample
+    ? ('샘플 값 · ' + DASH_SAMPLE_LABEL)
+    : (hhmmss(new Date(dash.at)) + ' 갱신' + (dash.auto ? ' · 자동' : ''));
+  s += ' · ' + got + '/' + dash.total + '개';
+  if (!dash.sample && dash.ms) { s += ' · ' + (dash.ms / 1000).toFixed(1) + '초'; }
+  el.textContent = s;
+}
+
+function renderDashMiss() {
+  var el = document.getElementById('dash-miss');
+  if (!el) { return; }
+  if (!dash.at || !dash.misses.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  el.innerHTML = '<b>읽지 못한 DID ' + dash.misses.length + '개</b> — ' + dash.misses.map(function (x) {
+    return '<span class="mono">' + esc(x.did) + '</span> ' + esc(x.why);
+  }).join(' · ');
+}
+
+function dashProgress(on, done, total) {
+  var wrap = document.getElementById('dash-prog');
+  var bar = document.getElementById('dash-bar');
+  if (!wrap || !bar) { return; }
+  wrap.style.display = on ? '' : 'none';
+  if (on) { bar.style.width = (total ? Math.round((done / total) * 100) : 0) + '%'; }
+}
+
+/* 대시보드는 DDE 22 응답만 쓰므로 대상 ECU를 DDE로 맞춘다 */
+async function dashEnsureDde() {
+  if (String(state.target || '').indexOf('dde') === 0) { return; }
+  state.target = 'ddecea';
+  var sel = document.getElementById('sel-target');
+  if (sel) { sel.value = 'ddecea'; }
+  try {
+    await applyTarget();
+    logBox.add('info', '대시보드: 대상 ECU를 BMW DDE 6F1 → 612 (ATCEA 12)로 바꿈');
+    toast('대상 ECU를 BMW DDE로 바꿨습니다', 'ok');
+  } catch (err) {
+    logBox.add('err', '대상 ECU 적용 실패: ' + ((err && err.message) || err));
+  }
+}
+
+async function readDashboard(opts) {
+  var o = opts || {};
+  if (dash.running) { return false; }
+  if (!state.connected || !state.initialized) {
+    if (!o.auto) { ensureReady(); }
+    return false;
+  }
+  dash.running = true;
+  dash.done = 0;
+  dash.total = DASH_READ.length;
+  dash.sample = false;
+  dash.values = {};
+  dash.misses = [];
+  var values = dash.values;
+  var miss = dash.misses;
+  var t0 = Date.now();
+  var btn = document.getElementById('btn-dash-read');
+  if (btn) { btn.disabled = true; }
+  dashProgress(true, 0, dash.total);
+  renderDashMeta();
+
+  try {
+    await dashEnsureDde();
+    for (var i = 0; i < DASH_READ.length; i++) {
+      if (!state.connected) { throw new Error('연결이 끊어졌습니다'); }
+      var did = DASH_READ[i];
+      var r = await readDidRaw(did, 600);
+      if (r.pos.length) {
+        values[did] = Array.prototype.slice.call(r.pos[0].data);
+      } else if (r.neg.length) {
+        miss.push({ did: did, why: 'NRC ' + nrcText(r.neg[0].nrc) });
+      } else {
+        miss.push({ did: did, why: r.echoMiss ? '다른 DID 에코(버림)' : '무응답' });
+      }
+      dash.done += 1;
+      if (dash.done % 4 === 0) {
+        dashProgress(true, dash.done, dash.total);
+        renderDashMeta();
+        renderDashboard();
+      }
+    }
+  } catch (err) {
+    logBox.add('err', '대시보드 읽기 실패: ' + ((err && err.message) || err));
+    if (!o.auto) { toast('대시보드 읽기 실패', 'bad'); }
+  } finally {
+    dash.running = false;
+    dash.at = Date.now();
+    dash.ms = dash.at - t0;
+    if (btn) { btn.disabled = false; }
+    dashProgress(false);
+    renderDashboard();
+    renderDashMeta();
+    renderDashMiss();
+  }
+
+  var got = DASH_READ.length - dash.misses.length;
+  logBox.add(got ? 'ok' : 'err', '대시보드 ' + got + '/' + DASH_READ.length + '개 읽음 · ' +
+    (dash.ms / 1000).toFixed(1) + '초' + (dash.misses.length ? ' · 못 읽음 ' + dash.misses.length : ''));
+  if (!o.auto) { toast('대시보드 갱신 · ' + got + '/' + DASH_READ.length + '개', got ? 'ok' : 'warn'); }
+  return got > 0;
+}
+
+/* 자동 갱신 (3초 간격) */
+function dashAuto(on) {
+  dash.auto = !!on;
+  if (dash.timer) { clearTimeout(dash.timer); dash.timer = null; }
+  var chk = document.getElementById('chk-dash-auto');
+  if (chk) { chk.checked = dash.auto; }
+  renderDashMeta();
+  if (dash.auto) { dashTick(); }
+}
+
+async function dashTick() {
+  if (!dash.auto) { return; }
+  if (!state.connected || !state.initialized) {
+    dashAuto(false);
+    toast('연결이 없어 자동 갱신을 멈췄습니다', 'warn');
+    return;
+  }
+  var t0 = Date.now();
+  await readDashboard({ auto: true });
+  if (!dash.auto) { return; }
+  var wait = 3000 - (Date.now() - t0);
+  if (wait < 400) { wait = 400; }
+  dash.timer = setTimeout(dashTick, wait);
+}
+
+/* 8바이트 CAN 프레임(ISO-TP) 생성 — 샘플 값을 실제 파싱 경로에 통과시키기 위한 것 */
+function isotpFrames(hex) {
+  var p = hexBytes(hex);
+  var out = [];
+  function pad(a) { while (a.length < 8) { a.push(0xAA); } return a; }
+  if (p.length <= 7) {
+    var sf = [p.length];
+    for (var i = 0; i < p.length; i++) { sf.push(p[i]); }
+    out.push(toHex(pad(sf)));
+  } else {
+    var ff = [0x10 | ((p.length >> 8) & 15), p.length & 255];
+    for (var k = 0; k < 6; k++) { ff.push(p[k]); }
+    out.push(toHex(ff));
+    var off = 6, sn = 1;
+    while (off < p.length) {
+      var cf = [0x20 | (sn & 15)];
+      for (var q = 0; q < 7 && off < p.length; q++, off++) { cf.push(p[off]); }
+      out.push(toHex(pad(cf)));
+      sn += 1;
+    }
+  }
+  return out;
+}
+
+function loadDashSample() {
+  var lines = [];
+  for (var i = 0; i < DASH_READ.length; i++) {
+    var did = DASH_READ[i];
+    var hex = DASH_SAMPLE_HEX[did];
+    if (!hex) { continue; }
+    var frames = isotpFrames('62' + did + hex);
+    for (var k = 0; k < frames.length; k++) { lines.push('612' + frames[k]); }
+  }
+  var msgs = parseMessages(lines.join('\n'), { headers: true, hdrLen: 3 });
+  var values = {}, miss = [];
+  for (var j = 0; j < DASH_READ.length; j++) {
+    var dd = DASH_READ[j];
+    var r = decodeDid22Msgs(msgs, dd);
+    if (r.pos.length) { values[dd] = Array.prototype.slice.call(r.pos[0].data); }
+    else { miss.push({ did: dd, why: '샘플 없음' }); }
+  }
+  dashAuto(false);
+  dash.values = values;
+  dash.misses = miss;
+  dash.sample = true;
+  dash.at = Date.now();
+  dash.ms = 0;
+  dash.done = DASH_READ.length;
+  renderDashboard();
+  renderDashMeta();
+  renderDashMiss();
+  logBox.add('info', '샘플 값 표시 · 2026-11-29 14:38 스캔 HEX를 ISO-TP 프레임으로 만들어 같은 파싱 경로에 통과시킴');
+  toast('샘플 값입니다 · 실차 값이 아닙니다', 'warn');
+}
+
+
+/* =========================================================================
    8. 화면 상태 · 모니터
    ========================================================================= */
 function updateChips(cls, text) {
@@ -2261,6 +2958,8 @@ function activateTab(name) {
   $$('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
   $$('.pane').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-pane') === name); });
   if (name === 'monitor') { renderMonitor(); }
+  if (name === 'dash') { renderDashboard(); renderDashMeta(); renderDashMiss(); }
+  if (name !== 'dash' && dash.auto) { dashAuto(false); toast('자동 갱신을 멈추었습니다', 'warn'); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2381,6 +3080,11 @@ function initUi() {
   });
   $('#btn-log-clear').addEventListener('click', function () { logBox.clear(); });
 
+  // 대시보드
+  $('#btn-dash-read').addEventListener('click', function () { readDashboard({}); });
+  $('#btn-dash-sample').addEventListener('click', loadDashSample);
+  $('#chk-dash-auto').addEventListener('change', function (e) { dashAuto(e.target.checked); });
+
   // 초기 화면
   renderInitList();
   renderScan();
@@ -2388,8 +3092,10 @@ function initUi() {
   updateChips();
   updateScanEstimate();
   renderVoltage();
+  renderDashboard();
+  renderDashMeta();
 
-  logBox.add('info', 'G32 620d 진단 콘솔 1단계 · 읽기 전용');
+  logBox.add('info', 'G32 620d 진단 콘솔 2단계 · DPF·배터리 대시보드 · 읽기 전용');
   if (!navigator.bluetooth) {
     logBox.add('err', '이 브라우저/환경에서는 Web Bluetooth를 쓸 수 없습니다 (https 필요)');
     $('#btn-connect').disabled = true;
