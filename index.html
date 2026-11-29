@@ -331,10 +331,11 @@
           <label for="sel-target">대상 ECU / 주소</label>
           <select id="sel-target">
             <option value="std">표준 7E0 → 7E8 (OBD)</option>
-            <option value="dde">BMW DDE 6F1 → 6F9</option>
-            <option value="ddecea">DDE 6F1 + ATCEA 12</option>
-            <option value="dde12">DDE 6F1 + 수동 12 접두</option>
-            <option value="all">전체 수신 (필터 해제)</option>
+            <option value="bcast">브로드캐스트 7DF (전체 ECU)</option>
+            <option value="ddecea">BMW DDE 6F1 → 612 (ATCEA 12)</option>
+            <option value="dde12">BMW DDE 6F1 → 612 (수동 12 접두)</option>
+            <option value="ddeopen">BMW DDE 6F1 (수신 필터 해제)</option>
+            <option value="all">전체 수신 (7E0 · 필터 해제)</option>
           </select>
           <span style="font-size:11.5px;color:var(--dim2)">VIN·전압·고장코드는 <b>표준 7E0</b>에서 가장 잘 읽힙니다.</span>
         </div>
@@ -833,11 +834,12 @@ var state = {
 };
 
 var TARGETS = {
-  std: { label: '표준 7E0 → 7E8', sh: '7E0', cra: '7E8', cea: null, prefix: '' },
-  dde: { label: 'BMW DDE 6F1 → 6F9', sh: '6F1', cra: '6F9', cea: null, prefix: '' },
-  ddecea: { label: 'DDE 6F1 + ATCEA 12', sh: '6F1', cra: '6F9', cea: '12', prefix: '' },
-  dde12: { label: 'DDE 6F1 + 수동 12 접두', sh: '6F1', cra: '6F9', cea: null, prefix: '12' },
-  'all': { label: '전체 수신 (ATCRA 해제)', sh: '7E0', cra: null, cea: null, prefix: '' }
+  std: { label: '표준 7E0 → 7E8', sh: '7E0', cra: '7E8', cea: null, prefix: '', fc: false },
+  bcast: { label: '브로드캐스트 7DF (전체 ECU)', sh: '7DF', cra: null, cea: null, prefix: '', fc: false },
+  ddecea: { label: 'BMW DDE 6F1 → 612 (ATCEA 12)', sh: '6F1', cra: '612', cea: '12', prefix: '', fc: true },
+  dde12: { label: 'BMW DDE 6F1 → 612 (수동 12 접두)', sh: '6F1', cra: '612', cea: null, prefix: '12', fc: true },
+  ddeopen: { label: 'BMW DDE 6F1 (필터 해제)', sh: '6F1', cra: null, cea: '12', prefix: '', fc: true },
+  'all': { label: '전체 수신 (7E0 · 필터 해제)', sh: '7E0', cra: null, cea: null, prefix: '', fc: false }
 };
 
 var DID_LABEL = {
@@ -1205,10 +1207,17 @@ async function applyTarget() {
   if (t.cea) {
     var r = await send('ATCEA' + t.cea, { quiet: true, timeout: 1500 });
     if (String(r.text).indexOf('?') >= 0) {
-      logBox.add('err', 'ATCEA를 어댑터가 거절했습니다. 대상 주소를 "수동 12 접두"로 바꿔 보세요.');
+      logBox.add('err', 'ATCEA를 어댑터가 거절했습니다. "수동 12 접두"로 바꿔 보세요.');
     }
   } else {
-    await send('ATCEA00', { quiet: true, timeout: 1500 });
+    await send('ATCEA', { quiet: true, timeout: 1500 });
+  }
+  if (t.fc) {
+    await send('ATFCSH6F1', { quiet: true, timeout: 1500 });
+    await send('ATFCSD12300000', { quiet: true, timeout: 1500 });
+    await send('ATFCSM1', { quiet: true, timeout: 1500 });
+  } else {
+    await send('ATFCSM0', { quiet: true, timeout: 1500 });
   }
   state.headers = true;
   logBox.add('info', '대상 주소: ' + t.label);
