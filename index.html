@@ -257,7 +257,7 @@
   .dash-bar{margin-bottom:14px}
   .dash-bar .row{align-items:center;gap:12px}
   .dash-meta{font-size:12.5px;color:var(--dim2);margin-left:auto;text-align:right;line-height:1.45}
-  .dash-grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .dash-grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:stretch}
   .dash-head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:2px}
   .dash-head h2{margin:0}
   .dash-num{
@@ -483,7 +483,7 @@
         <div class="dkv wide"><div class="k">재생 요청 44BB · 중단 44C0 · 금지 44C2</div><div class="v tx" id="dpf-regen">—</div></div>
         <div class="dkv"><div class="k">재생 후 44BF</div><div class="v" id="dpf-since">—<small>km</small></div></div>
         <div class="dkv"><div class="k">평균 주기 44C7</div><div class="v" id="dpf-cycle">—<small>km</small></div></div>
-        <div class="dkv"><div class="k">누적 성공 44B8</div><div class="v" id="dpf-count">—<small>회</small></div></div>
+        <div class="dkv wide"><div class="k">누적 성공 44B8</div><div class="v" id="dpf-count">—<small>회</small></div></div>
       </div>
     </div>
 
@@ -518,7 +518,7 @@
         <div class="dkv wide"><div class="k">정격 · 타입 40A9</div><div class="v tx" id="bat-cap">—</div></div>
         <div class="dkv"><div class="k">교체 이력 40AA</div><div class="v tx" id="bat-swap">—</div></div>
         <div class="dkv"><div class="k">내부저항 40AB</div><div class="v" id="bat-res">—<small>mΩ</small></div><div class="dsub" id="bat-res-sub"></div></div>
-        <div class="dkv"><div class="k">암전류 40AE</div><div class="v" id="bat-quiet">—<small>mA</small></div><div class="dsub" id="bat-quiet-sub"></div></div>
+        <div class="dkv wide"><div class="k">암전류 40AE</div><div class="v" id="bat-quiet">—<small>mA</small></div><div class="dsub" id="bat-quiet-sub"></div></div>
       </div>
     </div>
 
@@ -546,6 +546,10 @@
         <div class="dkv"><div class="k">엔진오일 42BF</div><div class="v" id="eng-oil">—<small>°C</small></div></div>
         <div class="dkv"><div class="k">외기온 50A6</div><div class="v" id="eng-amb">—<small>°C</small></div></div>
         <div class="dkv"><div class="k">주행거리 46B1</div><div class="v" id="eng-odo">—<small>km</small></div></div>
+      </div>
+
+      <div class="note" style="margin-top:12px;font-size:11.5px">
+        회전수가 0이면 엔진이 꺼진 상태입니다. 냉각수·오일 온도는 주행 후에 더 정확합니다.
       </div>
     </div>
 
@@ -2652,7 +2656,7 @@ function renderDashboard() {
   var dsub = document.getElementById('dpf-sub');
   if (dsub) {
     dsub.textContent = (d.soot === null && d.sim === null)
-      ? '검땡 · 재 · 차압 · 배기온 · 재생 이력'
+      ? '검댕 · 재 · 차압 · 배기온 · 재생 이력'
       : ('측정 ' + d.sootText + ' g · 시뮬레이션 ' + d.simText + ' g' +
         (d.gap === null ? '' : ' (차이 ' + d.gapText + ' g)') +
         (d.state.from ? ' · 배지는 ' + d.state.from + ' 기준' : ''));
@@ -2697,7 +2701,7 @@ function renderDashboard() {
   if (bsub) {
     bsub.textContent = b.soh === null
       ? '전압 · 충전량(SoC) · 수명(SoH) · 온도'
-      : ('SoH ' + b.sohText + ' %' + (b.sohReference ? ' — ECU 풁질값이 0이라 참고값입니다' : ' · ' + b.sohState.label));
+      : ('SoH ' + b.sohText + ' %' + (b.sohReference ? ' — ECU 품질값이 0이라 참고값입니다' : ' · ' + b.sohState.label));
   }
 
   /* ---------- 엔진 ---------- */
