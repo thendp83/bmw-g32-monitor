@@ -685,6 +685,9 @@ function parseMessages(text, opts) {
       out.push({ ecu: '', payload: data });
       continue;
     }
+    if (ecu.charAt(0) === '6' && data.length >= 2 && data[0] === 0xF1) {
+      data = data.slice(1);
+    }
     var type = (data[0] >> 4) & 15;
     if (type === 0) {
       var len = data[0] & 15;
