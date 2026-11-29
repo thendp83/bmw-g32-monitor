@@ -385,7 +385,7 @@
       <div class="steps">
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">1</span><span>어댑터 연결 + 초기화 (ATZ → ATSP6)</span></div>
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">2</span><span>배터리 전압 · VIN · 고장코드 읽기</span></div>
-        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">3</span><span>DDE DID 후보 범위 스캔 (F1xx / 40xx / 41xx / 58xx / D0xx)</span></div>
+        <div class="step" data-s="ok"><span class="sd"></span><span class="sc">3</span><span>DDE DID 스캔 (핵심 101개 · DPF 44xx / 배기온 43xx / 배터리 40xx·58xx)</span></div>
         <div class="step" data-s="ok"><span class="sd"></span><span class="sc">4</span><span>로그 전체 복사 → 공유</span></div>
         <div class="step"><span class="sd"></span><span class="sc">2단계</span><span>받은 로그로 620d 전용 DPF·배터리 수식과 UI 확정</span></div>
       </div>
@@ -497,16 +497,26 @@
 
     <div class="card" style="grid-column:1/-1">
       <h2>스캔 결과 <span class="badge2" id="scan-hit-count">0건</span></h2>
-      <p class="sub">긍정 응답(62 …)만 모읍니다. <b>2단계에서 이 표가 DPF·배터리 값의 근거가 됩니다.</b></p>
-      <div class="row" style="margin-bottom:12px">
+      <p class="sub">긍정 응답(<span class="mono">62 …</span>)만 표에 모읍니다. 부정 응답(<span class="mono">7F 22 …</span>)은 조용히 버리지 않고 아래 <b>NRC</b> 표에 남깁니다. <b>2단계에서 이 표가 DPF·배터리 값의 근거가 됩니다.</b></p>
+      <div class="row" style="margin-bottom:12px;align-items:center">
+        <span class="pill" id="scan-summary">아직 스캔 전</span>
         <button class="btn sm" id="btn-scan-copy" type="button">결과 복사</button>
         <button class="btn sm" id="btn-scan-csv" type="button">CSV 복사</button>
         <button class="btn sm ghost" id="btn-scan-clear" type="button">결과 지우기</button>
       </div>
       <div class="tw" style="max-height:52vh">
         <table>
-          <thead><tr><th>DID</th><th>의미</th><th>ECU</th><th>길이</th><th>데이터 (HEX)</th><th>ASCII</th></tr></thead>
-          <tbody id="scan-body"><tr><td colspan="6" class="dim">아직 스캔 결과가 없습니다.</td></tr></tbody>
+          <thead><tr><th>DID</th><th>의미</th><th>값</th><th>ECU</th><th>길이</th><th>데이터 (HEX)</th><th>ASCII</th></tr></thead>
+          <tbody id="scan-body"><tr><td colspan="7" class="dim">아직 스캔 결과가 없습니다.</td></tr></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:16px">부정 응답 (NRC)</h3>
+      <p class="sub" style="margin:0 0 8px">ECU가 <span class="mono">7F 22 XX</span>로 거절한 DID입니다. <b>[결과 복사]·[CSV 복사]에는 들어가지 않습니다.</b></p>
+      <div class="tw" style="max-height:26vh">
+        <table>
+          <thead><tr><th>DID</th><th>NRC</th><th>의미</th><th>건수</th></tr></thead>
+          <tbody id="nrc-body"><tr><td colspan="4" class="dim">부정 응답 없음</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -556,11 +566,11 @@
         <table>
           <thead><tr><th>항목</th><th>출처</th><th>상태</th></tr></thead>
           <tbody>
-            <tr><td>배터리 전압</td><td class="mono">ATRV</td><td><span class="pill ok">1단계에서 확인 가능</span></td></tr>
-            <tr><td>DPF 그을음 질량 (Soot)</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
-            <tr><td>DPF 재 질량 (Ash)</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
-            <tr><td>마지막 재생 후 주행거리</td><td class="mono">DDE DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
-            <tr><td>배터리 SoC / SoH</td><td class="mono">BDC · IBS DID 후보</td><td><span class="pill warn">스캔으로 찾는 중</span></td></tr>
+            <tr><td>배터리 전압</td><td class="mono">ATRV · 5866</td><td><span class="pill ok">1단계에서 확인 가능</span></td></tr>
+            <tr><td>DPF 그을음 질량 (Soot)</td><td class="mono">44BE · 44AC</td><td><span class="pill warn">44xx 스캔으로 수집</span></td></tr>
+            <tr><td>DPF 재 질량 (Ash)</td><td class="mono">44BD</td><td><span class="pill warn">44xx 스캔으로 수집</span></td></tr>
+            <tr><td>마지막 재생 후 주행거리</td><td class="mono">44BF · 44D1</td><td><span class="pill warn">44xx 스캔으로 수집</span></td></tr>
+            <tr><td>배터리 SoC / SoH</td><td class="mono">5869 · 5899 · 40B5</td><td><span class="pill ok">1차 스캔에서 확보 (67% / 77%)</span></td></tr>
             <tr><td>배터리 교체 이력</td><td class="mono">BDC DID 후보</td><td><span class="pill">3단계</span></td></tr>
             <tr><td>배터리 등록 (쓰기)</td><td class="mono">31 루틴</td><td><span class="pill bad">1단계 제외</span></td></tr>
           </tbody>
@@ -659,14 +669,34 @@ function asciiOf(bytes) {
   opts.headers: ATH1 여부, opts.hdrLen: CAN ID 길이(11bit=3, 29bit=8)
   - 헤더가 있으면 ISO-TP(단일/연속 프레임)를 재조립한다.
   - 헤더가 없으면 어댑터가 이미 프레임을 벗겨 주므로 한 줄 = 한 메시지.
+  - 다중프레임은 첫 프레임(FF)이 선언한 total 길이만큼만 채운다. 남는 꼬리 바이트는 버린다(꼬리 오염 방지).
+  - 조립이 끝나지 않은 버퍼는 그 응답에서 버린다(다음 DID 응답에 섞이지 않게).
 */
 function parseMessages(text, opts) {
   var o = opts || {};
   var useHeaders = !!o.headers;
   var hdrLen = o.hdrLen || 3;
+  var MAX_TOTAL = 4096;
   var out = [];
   var asm = {};
+  var dropped = 0;
   var lines = String(text == null ? '' : text).split(/[\r\n]+/);
+
+  function drop(ecu) { if (asm[ecu]) { dropped += 1; delete asm[ecu]; } }
+
+  function finish(ecu) {
+    var cur = asm[ecu];
+    if (!cur) { return; }
+    var take = Math.min(cur.total, cur.buf.length);
+    out.push({
+      ecu: ecu,
+      payload: Uint8Array.from(cur.buf.slice(0, take)),
+      multiline: true,
+      declared: cur.total
+    });
+    delete asm[ecu];
+  }
+
   for (var li = 0; li < lines.length; li++) {
     var line = lines[li].replace(/\s+/g, '').toUpperCase();
     if (!line) { continue; }
@@ -690,22 +720,41 @@ function parseMessages(text, opts) {
     }
     var type = (data[0] >> 4) & 15;
     if (type === 0) {
+      /* 단일 프레임 — 선언한 길이만 취하고 뒤에 붙은 패딩은 버린다 */
       var len = data[0] & 15;
+      if (len === 0) { continue; }
       var end = Math.min(1 + len, data.length);
+      if (asm[ecu]) { drop(ecu); }   // 앞 응답의 잔여 조립물은 버린다
       out.push({ ecu: ecu, payload: data.slice(1, end) });
     } else if (type === 1) {
-      var total = ((data[0] & 15) << 8) | (data[1] || 0);
-      asm[ecu] = { total: total, buf: Array.prototype.slice.call(data, 2) };
+      /* 첫 프레임 — 이전 조립이 남아 있으면 버리고 새로 시작 */
+      if (data.length < 2) { continue; }
+      var total = ((data[0] & 15) << 8) | (data[1] & 0xFF);
+      if (asm[ecu]) { drop(ecu); }
+      if (total < 1 || total > MAX_TOTAL) { continue; }
+      var head = Array.prototype.slice.call(data, 2);
+      if (head.length > total) { head = head.slice(0, total); }
+      asm[ecu] = { total: total, buf: head };
+      if (asm[ecu].buf.length >= total) { finish(ecu); }
     } else if (type === 2) {
+      /* 연속 프레임 — 남은 길이를 넘는 바이트는 받지 않는다 */
       var cur = asm[ecu];
       if (!cur) { continue; }
-      cur.buf = cur.buf.concat(Array.prototype.slice.call(data, 1));
-      if (cur.buf.length >= cur.total) {
-        out.push({ ecu: ecu, payload: Uint8Array.from(cur.buf.slice(0, cur.total)) });
-        delete asm[ecu];
-      }
+      var need = cur.total - cur.buf.length;
+      if (need <= 0) { finish(ecu); continue; }
+      var body = Array.prototype.slice.call(data, 1);
+      if (body.length > need) { body = body.slice(0, need); }
+      cur.buf = cur.buf.concat(body);
+      if (cur.buf.length >= cur.total) { finish(ecu); }
+    } else {
+      /* 3 = 흐름 제어(FC) 등 데이터가 아닌 프레임 */
+      continue;
     }
   }
+  for (var key in asm) {
+    if (Object.prototype.hasOwnProperty.call(asm, key)) { dropped += 1; }
+  }
+  parseMessages.dropped = dropped;
   return out;
 }
 
@@ -832,8 +881,9 @@ var state = {
   target: 'std', chunk: 20, writeMode: 'auto', timeout: 2000,
   pending: null, txCount: 0, rxCount: 0,
   adapter: '—', protocol: '—', voltage: null, vin: '',
+  lastRxAt: 0,
   scanDids: 0, scanHits: 0, rawLog: false,
-  flags: { init: false, vin: false, dtc: false, id: false, m40: false, m41: false, m58: false, d0: false }
+  flags: { init: false, vin: false, dtc: false, id: false, pri: false, m40: false, m41: false, m58: false }
 };
 
 var TARGETS = {
@@ -845,11 +895,192 @@ var TARGETS = {
   'all': { label: '전체 수신 (7E0 · 필터 해제)', sh: '7E0', cra: null, cea: null, prefix: '', fc: false }
 };
 
+/* -------------------------------------------------------------------------
+   핵심 DID 사전 (scans/2026-11-29-priority-dids.csv + 2026-11-29-analysis.md)
+   n: 표시 이름 / u: 단위 / m: 배율 / a: 오프셋 / l: 바이트 길이 / x: 복합블록(값 계산 안 함)
+   값 = raw(big-endian, l바이트) × m + a
+   ------------------------------------------------------------------------- */
+var DID_SPEC = {
+  /* --- DPF 핵심 --- */
+  '44BE': { n: 'DPF 러스(그을음) 질량', u: 'g', m: 0.01525902, a: 0, l: 2 },
+  '44BD': { n: 'DPF 오일 애시 질량', u: 'g', m: 0.01525902, a: 0, l: 2 },
+  '44BF': { n: '마지막 재생 후 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44B7': { n: '마지막 재생 후 운전시간', u: '초', m: 1, a: 0, l: 4 },
+  '44B8': { n: '누적 성공 재생 횟수', u: '회', m: 1, a: 0, l: 2 },
+  '44BC': { n: '재생 후 소비 연료량', u: 'L', m: 0.01, a: 0, l: 2 },
+  '44BB': { n: '재생 요청 상태', u: '', m: 1, a: 0, l: 1 },
+  '44C0': { n: '재생 중단 상태', u: '', m: 1, a: 0, l: 2 },
+  '44C2': { n: '재생 금지(lock) 상태', u: '', m: 1, a: 0, l: 1 },
+  '44C7': { n: '평균 재생 간격', u: 'km', m: 1, a: 0, l: 2 },
+  '44AC': { n: '측정 러스 질량', u: 'g', m: 0.1, a: 0, l: 2 },
+  '44C1': { n: '시뮬레이션 러스 질량', u: 'g', m: 0.01, a: 0, l: 2 },
+  '44D8': { n: '러스 질량(디지털 필터)', u: 'g', m: 0.01, a: 0, l: 2 },
+  '44B9': { n: '입자 질량(보정)', u: 'g', m: 0.01, a: 0, l: 2 },
+  '44BA': { n: '연속 시뮬 입자 질량', u: 'g', m: 0.01, a: 0, l: 2 },
+  '44F8': { n: 'DPF 차압(보정)', u: 'hPa', m: 0.04577707, a: -1000, l: 2 },
+  '44FA': { n: 'DPF 차압(필터)', u: 'hPa', m: 0.04577707, a: -1000, l: 2 },
+  '44C5': { n: '여과 유동저항', u: 'hPa/(m³/h)', m: 0.0001, a: 0, l: 2 },
+  '44C4': { n: '배기 역압(전 DPF)', u: 'hPa', m: 1, a: 0, l: 2 },
+  '44E3': { n: '터빈 전 압력', u: 'hPa', m: 0.15259022, a: 0, l: 2 },
+
+  /* --- DPF·배기 온도 --- */
+  '434A': { n: '배기온(전 DPF)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '4347': { n: '배기온(전 촉매)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '44EF': { n: '배기온(전 DPF·보정)', u: '°C', m: 0.03128099, a: -50, l: 2 },
+  '44F2': { n: '배기온(전 촉매·보정)', u: '°C', m: 0.03128099, a: -50, l: 2 },
+  '44A7': { n: '터빈 전 압력(전범위)', u: 'hPa', m: 1, a: 0, l: 2 },
+  '44A8': { n: '터빈 전 절대압', u: 'hPa', m: 1, a: 0, l: 2 },
+  '44AB': { n: '차압 정상 최대(보정)', u: 'hPa', m: 0.03967346, a: -600, l: 2 },
+  '44B0': { n: '차압 정상 최대', u: 'hPa', m: 1, a: 0, l: 2 },
+
+  /* --- DPF 재생 이력 --- */
+  '44D1': { n: '최근 재생 시 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44D2': { n: '전전 재생 시 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44D3': { n: '3번째 전 재생 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44D4': { n: '4번째 전 재생 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44D5': { n: '5번째 전 재생 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '44C9': { n: '재생 카운터 1', u: '회', m: 1, a: 0, l: 2 },
+  '44CA': { n: '재생 카운터 2', u: '회', m: 1, a: 0, l: 2 },
+  '44CB': { n: '재생 카운터 3', u: '회', m: 1, a: 0, l: 2 },
+  '44CC': { n: '재생 카운터 4', u: '회', m: 1, a: 0, l: 2 },
+  '44CD': { n: '재생 카운터 5', u: '회', m: 1, a: 0, l: 2 },
+  '44CE': { n: '재생 카운터 6', u: '회', m: 1, a: 0, l: 2 },
+  '44CF': { n: '재생 카운터 7', u: '회', m: 1, a: 0, l: 2 },
+  '44D0': { n: '재생 카운터 8', u: '회', m: 1, a: 0, l: 2 },
+  '44A9': { n: '누적 재생 운전시간', u: '초', m: 23.00297551, a: 0, l: 2 },
+  '44AE': { n: '모터보호 재생 비율', u: '%', m: 0.01220703, a: 0, l: 2 },
+  '44D6': { n: 'DPF 교체 후 평균 연비', u: 'L/100km', m: 0.05, a: 0, l: 2 },
+  '4B2E': { n: 'DPF 통계 시작 주행거리', u: 'km', m: 0.001, a: 0, l: 4 },
+  '4B41': { n: 'DPF 적재기 평균 외기온', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '4B42': { n: 'DPF 적재기 평균 기압', u: 'hPa', m: 1, a: -32767, l: 2 },
+  '4B7F': { n: '재생 시 평균 외기온', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '4B80': { n: '재생 시 평균 기압', u: 'hPa', m: 1, a: -32767, l: 2 },
+
+  /* --- 배터리·발전기 --- */
+  '4201': { n: '배터리 전압(DDE)', u: 'mV', m: 0.38910506, a: 0, l: 2 },
+  '4200': { n: '배터리 전압(DDE 2)', u: 'mV', m: 0.38910506, a: 0, l: 2 },
+  '428D': { n: '배터리 전압(IBS)', u: 'V', m: 0.00025, a: 6, l: 2 },
+  '428C': { n: '배터리 온도(IBS)', u: '°C', m: 0.00923705, a: -50, l: 2 },
+  '4286': { n: '배터리 전류(IBS)', u: 'A', m: 0.08, a: -200, l: 2 },
+  '43C1': { n: '배터리 전압(fEPM)', u: 'V', m: 0.001, a: 0, l: 2 },
+  '43C2': { n: '배터리 SoC(fEPM)', u: '%', m: 1, a: -127, l: 1 },
+  '5866': { n: '12V 계통 전압', u: 'V', m: 0.001, a: 0, l: 2 },
+  '5868': { n: '배터리 온도', u: '°C', m: 1, a: -126, l: 1 },
+  '5869': { n: '배터리 SoC', u: '%', m: 1, a: -126, l: 1 },
+  '5899': { n: '배터리 SoH', u: '%', m: 1, a: -128, l: 1 },
+  '589A': { n: 'SoH 품질값', u: '%', m: 1, a: -128, l: 1 },
+  '589D': { n: '충방전 환산 사이클', u: '회', m: 0.1, a: 0, l: 2 },
+  '58A1': { n: '심방전 손상 지수', u: '', m: 0.01, a: 0, l: 2 },
+  '58A2': { n: '심방전 누적시간', u: '', m: 1, a: 0, l: 2 },
+  '586F': { n: '12V 에너지 여유', u: '%', m: 0.5, a: 0, l: 1 },
+  '5870': { n: '12V 파워 여유', u: '%', m: 0.5, a: 0, l: 1 },
+  '5873': { n: '계절 온도', u: '°C', m: 1, a: -126, l: 1 },
+  '40A9': { n: '배터리 정격용량·타입(90Ah AGM)', x: 1 },
+  '40AA': { n: '배터리 교체 이력', x: 1 },
+  '40AB': { n: '배터리 내부저항', x: 1 },
+  '40AD': { n: '배터리 SoC(상세 블록)', x: 1 },
+  '40B5': { n: '배터리 SoH(상세 블록)', x: 1 },
+  '40B6': { n: '시동가능 여유', x: 1 },
+  '40E0': { n: '배터리 FIT 데이터', x: 1 },
+  '411B': { n: '배터리 재생(충전) 이력', x: 1 },
+  '4141': { n: '배터리 교체 데이터', x: 1 },
+  '40A8': { n: '충전/방전 수지', x: 1 },
+  '40AE': { n: '암전류(최근 6회)', x: 1 },
+  '40E5': { n: 'MSA 테이블 버전', u: '', m: 1, a: 0, l: 2 },
+
+  /* --- 냉각수·오일 --- */
+  '4617': { n: '냉각수 온도', u: '°C', m: 1, a: -40, l: 1 },
+  '4618': { n: '냉각수 온도(2)', u: '°C', m: 1, a: -40, l: 1 },
+  '4619': { n: '냉각수 온도(고분해)', u: '°C', m: 0.1, a: -3549.84, l: 2 },
+  '461B': { n: '냉각수 온도(보정)', u: '°C', m: 0.01, a: -100, l: 2 },
+  '428E': { n: '엔진 오일 온도', u: '°C', m: 0.00541695, a: -100, l: 2 },
+  '42BF': { n: '오일 온도(모델)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '42ED': { n: '오일 온도(필터)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '455F': { n: '오일 온도(1)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '4566': { n: '오일팬 온도', u: '°C', m: 0.00389105, a: 0, l: 2 },
+  '4B60': { n: '오일 온도(2)', u: '°C', m: 0.01, a: -100, l: 2 },
+  '4C05': { n: '오일 온도(3)', u: '°C', m: 0.1, a: -3276.7, l: 2 },
+  '4628': { n: '냉각수 온도(모델)', u: '°C', m: 0.1, a: -273.14, l: 2 },
+
+  /* --- 주행·환경 --- */
+  '427F': { n: '엔진 회전수', u: 'rpm', m: 0.09155413, a: 0, l: 2 },
+  '4C17': { n: '차속', u: 'km/h', m: 0.01, a: -327.67, l: 2 },
+  '46B1': { n: '주행거리', u: 'km', m: 1, a: 0, l: 4 },
+  '4AE2': { n: '주행거리(10km)', u: 'km', m: 10, a: 0, l: 2 },
+  '5780': { n: '주행거리(복구)', u: 'km', m: 1, a: 0, l: 4 },
+  '4812': { n: '최고 주행거리', u: 'km', m: 1, a: 0, l: 4 },
+  '4CF0': { n: '대기압', u: 'hPa', m: 0.03051804, a: 0, l: 2 },
+  '50A7': { n: '외기 온도(1B)', u: '°C', m: 1, a: -40, l: 1 },
+  '50A6': { n: '외기 온도', u: '°C', m: 0.1, a: -273.14, l: 2 },
+  '58BD': { n: '외기 온도(Layer)', u: '°C', m: 0.00457771, a: -100, l: 2 }
+};
+
+/* [추천] 프리셋 — 위 사전 101개 (scans/2026-11-29-priority-dids.csv 순서) */
+var PRIORITY_DIDS = [
+  /* DPF 핵심 (20) */
+  '44BE', '44BD', '44BF', '44B7', '44B8', '44BC', '44BB', '44C0', '44C2', '44C7',
+  '44AC', '44C1', '44D8', '44B9', '44BA', '44F8', '44FA', '44C5', '44C4', '44E3',
+  /* DPF·배기 온도 (8) */
+  '434A', '4347', '44EF', '44F2', '44A7', '44A8', '44AB', '44B0',
+  /* DPF 재생 이력 (21) */
+  '44D1', '44D2', '44D3', '44D4', '44D5',
+  '44C9', '44CA', '44CB', '44CC', '44CD', '44CE', '44CF', '44D0',
+  '44A9', '44AE', '44D6', '4B2E', '4B41', '4B42', '4B7F', '4B80',
+  /* 배터리·발전기 (30) */
+  '4201', '4200', '428D', '428C', '4286', '43C1', '43C2', '5866', '5868', '5869',
+  '5899', '589A', '589D', '58A1', '58A2', '586F', '5870', '5873',
+  '40A9', '40AA', '40AB', '40AD', '40B5', '40B6', '40E0', '411B', '4141', '40A8', '40AE', '40E5',
+  /* 냉각수·오일 (12) */
+  '4617', '4618', '4619', '461B', '428E', '42BF', '42ED', '455F', '4566', '4B60', '4C05', '4628',
+  /* 주행·환경 (10) */
+  '427F', '4C17', '46B1', '4AE2', '5780', '4812', '4CF0', '50A7', '50A6', '58BD'
+];
+
 var DID_LABEL = {
   F190: 'VIN', F187: '부품번호', F188: 'ECU SW 번호', F189: 'SW 버전',
   F18C: 'ECU 시리얼', F191: 'HW 번호', F195: '공급사 SW 버전', F197: '엔진 형식',
-  F19D: '설치일', F186: '진단 세션'
+  F19D: '설치일', F186: '진단 세션', F18A: '공급자 ID', F18B: 'ECU 제조일',
+  '401F': '프로그램 상태', '4034': 'Cal-ID', '4038': '발전기 식별', '403C': 'CAL/CVN',
+  '4098': '부트/보안 모듈', '40A0': '전동팬 LIN', '40A3': '주행거리 이력',
+  '40CE': '주행거리 블록', '4102': '주행거리 블록(2)',
+  '586B': '발전기 전압', '586C': '발전기 전류', '58AF': 'MSA 시동 횟수',
+  '58B0': '전체 시동 횟수', '58CC': '터보·연료계 카운터'
 };
+(function () {
+  for (var k in DID_SPEC) {
+    if (Object.prototype.hasOwnProperty.call(DID_SPEC, k)) { DID_LABEL[k] = DID_SPEC[k].n; }
+  }
+})();
+
+/* DID 정의 길이와 실제 응답 길이가 맞는지 → 값 계산 */
+function specScalar(spec) {
+  return !!spec && !spec.x && spec.l > 0;
+}
+
+function fmtNum(v, m) {
+  var am = Math.abs(m == null ? 1 : m);
+  var d = am >= 1 ? 0 : (am >= 0.1 ? 1 : (am >= 0.01 ? 2 : 3));
+  var p = Math.pow(10, d);
+  var s = (Math.round(v * p) / p).toFixed(d);
+  var parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
+
+/* DID 응답 바이트 → 사람이 읽는 값 */
+function didValueText(did, bytes) {
+  var sp = DID_SPEC[did];
+  if (!sp) { return ''; }
+  if (sp.x) { return '복합 블록'; }
+  if (!specScalar(sp)) { return ''; }
+  if (bytes.length !== sp.l) {
+    return '길이 불일치 (정의 ' + sp.l + 'B)';
+  }
+  var raw = 0;
+  for (var i = 0; i < sp.l; i++) { raw = raw * 256 + bytes[i]; }
+  var v = raw * (sp.m == null ? 1 : sp.m) + (sp.a || 0);
+  return fmtNum(v, sp.m) + (sp.u ? ' ' + sp.u : '');
+}
 
 var NRC = {
   0x10: '일반 거절', 0x11: '서비스 미지원', 0x12: '서브펑션 미지원', 0x13: '길이 오류',
@@ -1079,11 +1310,14 @@ function onNotify(event) {
   try { text = state.decoder.decode(u8, { stream: true }); } catch (e) { text = ''; }
   if (!text) { return; }
   state.rxCount += 1;
+  state.lastRxAt = Date.now();
   if (state.rawLog) { logBox.add('raw', JSON.stringify(text)); }
   var w = state.pending;
   if (w && !w.done) {
     w.buf += text;
-    if (w.buf.indexOf('>') >= 0) { w.finish(); }
+    if (w.buf.indexOf('>') >= 0) { w.finish('prompt'); }
+  } else if (state.rawLog) {
+    logBox.add('raw', 'stray: ' + JSON.stringify(text));
   }
 }
 
@@ -1161,16 +1395,27 @@ function trackCmd(cmd) {
 }
 
 function makeWaiter(timeout) {
-  var w = { buf: '', done: false, timer: null, resolve: null };
-  w.finish = function () {
+  var w = { buf: '', done: false, timer: null, resolve: null, reason: '' };
+  w.finish = function (why) {
     if (w.done) { return; }
     w.done = true;
+    w.reason = why || w.reason || 'timeout';
     if (w.timer) { clearTimeout(w.timer); }
     if (state.pending === w) { state.pending = null; }
     if (w.resolve) { w.resolve(w.buf); }
   };
-  w.timer = setTimeout(w.finish, timeout);
+  w.timer = setTimeout(function () { w.finish('timeout'); }, timeout);
   return w;
+}
+
+/* 타임아웃으로 끝난 명령의 잔여 바이트가 다음 명령 응답에 섞이지 않도록,
+   수신이 조용해질 때까지(최대 maxMs) 잠깐 기다린다. */
+async function settleQuiet(maxMs) {
+  var deadline = Date.now() + (maxMs || 250);
+  while (Date.now() < deadline) {
+    if (Date.now() - (state.lastRxAt || 0) >= 45) { return; }
+    await sleep(15);
+  }
 }
 
 function send(cmd, opts) {
@@ -1194,6 +1439,7 @@ async function doSend(cmd, opts) {
 
   await writeText(cmd + '\r');
   var text = cleanResp(await done);
+  if (waiter.reason === 'timeout') { await settleQuiet(220); }
   var ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
 
   if (!quiet) {
@@ -1586,27 +1832,36 @@ async function readBasicAll() {
    ========================================================================= */
 function decodeDid22(text, did) {
   var msgs = parseMessages(text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
+  var dropped = parseMessages.dropped || 0;
   var hi = parseInt(did.slice(0, 2), 16);
   var lo = parseInt(did.slice(2, 4), 16);
-  var pos = [], neg = [];
+  var pos = [], neg = [], echoMiss = 0;
   for (var i = 0; i < msgs.length; i++) {
     var p = msgs[i].payload;
-    if (p.length >= 3 && p[0] === 0x62 && p[1] === hi && p[2] === lo) {
-      pos.push({ ecu: msgs[i].ecu, data: p.slice(3) });
+    if (p.length >= 3 && p[0] === 0x62) {
+      /* 응답 앞 3바이트가 요청한 DID 에코(62 XX XX)와 같을 때만 데이터로 채택 */
+      if (p[1] === hi && p[2] === lo) {
+        pos.push({ ecu: msgs[i].ecu, data: p.slice(3), declared: msgs[i].declared || 0 });
+      } else {
+        echoMiss += 1;
+      }
     } else if (p.length >= 3 && p[0] === 0x7f && p[1] === 0x22) {
       neg.push({ ecu: msgs[i].ecu, nrc: p[2] });
     }
   }
-  return { pos: pos, neg: neg };
+  return { pos: pos, neg: neg, echoMiss: echoMiss, dropped: dropped };
 }
 
 async function readDidRaw(did, timeout) {
   var res = await send(obdCmd('22' + did), { timeout: timeout || state.timeout, quiet: true });
   var d = decodeDid22(res.text, did);
-  return { text: res.text, ms: res.ms, pos: d.pos, neg: d.neg, status: classify(res.text) };
+  return { text: res.text, ms: res.ms, pos: d.pos, neg: d.neg, echoMiss: d.echoMiss, dropped: d.dropped, status: classify(res.text) };
 }
 
-var scan = { running: false, stop: false, total: 0, done: 0, results: [], map: {}, startedAt: 0 };
+var scan = {
+  running: false, stop: false, total: 0, done: 0, results: [], map: {},
+  startedAt: 0, hits: 0, neg: 0, negList: [], negMap: {}, timeouts: 0, echoMiss: 0, truncated: 0
+};
 
 function addScanResult(did, ecu, data) {
   var key = did + '|' + (ecu || '');
@@ -1625,7 +1880,58 @@ function clearScan() {
   scan.results = [];
   scan.map = {};
   state.scanHits = 0;
+  scan.hits = 0;
+  scan.neg = 0;
+  scan.negList = [];
+  scan.negMap = {};
+  scan.timeouts = 0;
+  scan.echoMiss = 0;
+  scan.truncated = 0;
   renderScan();
+}
+
+/* 부정 응답(NRC) 기록 — 결과 표·복사에는 넣지 않고 따로 집계 */
+function addNrc(did, ecu, nrc) {
+  var key = did + '|' + (ecu || '') + '|' + nrc;
+  if (scan.negMap[key]) {
+    scan.negMap[key].count += 1;
+  } else {
+    var item = { did: did, ecu: ecu, nrc: nrc, count: 1 };
+    scan.negList.push(item);
+    scan.negMap[key] = item;
+  }
+  scan.neg += 1;
+}
+
+function renderScanSummary() {
+  var el = $('#scan-summary');
+  if (!el) { return; }
+  if (!scan.done && !scan.results.length && !scan.neg) {
+    el.textContent = '아직 스캔 전';
+    el.className = 'pill';
+    return;
+  }
+  el.textContent = '조회 ' + scan.done + ' · 응답 ' + scan.results.length +
+    ' · NRC ' + scan.neg + ' · 무응답 ' + scan.timeouts;
+  el.className = 'pill ' + (scan.results.length ? 'ok' : 'warn');
+}
+
+function renderNrc() {
+  var body = $('#nrc-body');
+  if (!body) { return; }
+  if (!scan.negList.length) {
+    body.innerHTML = '<tr><td colspan="4" class="dim">부정 응답 없음</td></tr>';
+    return;
+  }
+  var rows = scan.negList.slice().sort(function (a, b) { return a.did < b.did ? -1 : 1; });
+  body.innerHTML = rows.map(function (r) {
+    return '<tr>' +
+      '<td class="mono">' + esc(r.did) + '</td>' +
+      '<td class="mono">0x' + hex2(r.nrc) + '</td>' +
+      '<td>' + esc(NRC[r.nrc] || '알 수 없는 코드') + '</td>' +
+      '<td class="mono">' + r.count + '</td>' +
+      '</tr>';
+  }).join('');
 }
 
 function renderScan() {
@@ -1636,8 +1942,10 @@ function renderScan() {
     return a.did < b.did ? -1 : 1;
   });
   $('#scan-hit-count').textContent = rows.length + '건';
+  renderNrc();
+  renderScanSummary();
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="dim">아직 스캔 결과가 없습니다.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="dim">아직 스캔 결과가 없습니다.</td></tr>';
     renderMonitor();
     return;
   }
@@ -1648,6 +1956,7 @@ function renderScan() {
     html.push('<tr>' +
       '<td class="mono">' + esc(r.did) + '</td>' +
       '<td class="dim">' + esc(DID_LABEL[r.did] || '') + '</td>' +
+      '<td class="mono">' + esc(didValueText(r.did, r.bytes)) + '</td>' +
       '<td class="mono">' + esc(r.ecu || '—') + '</td>' +
       '<td class="mono">' + r.bytes.length + '</td>' +
       '<td class="wrapcell mono">' + esc(spacedHex(u8)) + '</td>' +
@@ -1671,11 +1980,18 @@ function updateScanProgress() {
 
 function presetList() {
   return [
-    { key: 'id', label: '표준 식별자 F180–F1FF (128개)', from: 0xF180, to: 0xF1FF, on: true },
+    { key: 'pri', label: '[추천] DPF·배터리 핵심 ' + PRIORITY_DIDS.length + '개 (15~20초)', dids: PRIORITY_DIDS, on: true },
+    { key: 'id', label: '표준 식별자 F180–F1FF (128개)', from: 0xF180, to: 0xF1FF, on: false },
     { key: 'm40', label: '측정 블록 4000–40FF (256개)', from: 0x4000, to: 0x40FF, on: false },
     { key: 'm41', label: '측정 블록 4100–41FF (256개)', from: 0x4100, to: 0x41FF, on: false },
-    { key: 'm58', label: '측정 블록 5800–58FF (256개)', from: 0x5800, to: 0x58FF, on: false },
-    { key: 'd0', label: 'D000–D0FF (256개)', from: 0xD000, to: 0xD0FF, on: false }
+    { key: 'm42', label: '측정 블록 4200–42FF (256개)', from: 0x4200, to: 0x42FF, on: false },
+    { key: 'm43', label: '배기온·전장 4300–43FF (256개)', from: 0x4300, to: 0x43FF, on: false },
+    { key: 'm44', label: 'DPF 전역 4400–44FF (256개)', from: 0x4400, to: 0x44FF, on: false },
+    { key: 'm46', label: '냉각수·주행거리 4600–46FF (256개)', from: 0x4600, to: 0x46FF, on: false },
+    { key: 'm4b', label: 'DPF 통계 4B00–4BFF (256개)', from: 0x4B00, to: 0x4BFF, on: false },
+    { key: 'm4c', label: '차속·오일 4C00–4CFF (256개)', from: 0x4C00, to: 0x4CFF, on: false },
+    { key: 'm50', label: '외기·대기압 5000–50FF (256개)', from: 0x5000, to: 0x50FF, on: false },
+    { key: 'm58', label: '측정 블록 5800–58FF (256개)', from: 0x5800, to: 0x58FF, on: false }
   ];
 }
 
@@ -1701,6 +2017,13 @@ function buildScanList() {
   for (var i = 0; i < presets.length; i++) {
     var box = $('#p-' + presets[i].key);
     if (!box || !box.checked) { continue; }
+    if (presets[i].dids) {
+      for (var q = 0; q < presets[i].dids.length; q++) {
+        var hd = presets[i].dids[q];
+        if (!seen[hd]) { seen[hd] = 1; list.push(hd); }
+      }
+      continue;
+    }
     for (var d = presets[i].from; d <= presets[i].to; d++) {
       var h = hex4(d);
       if (!seen[h]) { seen[h] = 1; list.push(h); }
@@ -1723,8 +2046,8 @@ function buildScanList() {
 function updateScanEstimate() {
   var list = buildScanList();
   var to = parseInt($('#scan-timeout').value, 10) || 400;
-  // DID 하나당 대략 40ms + 응답 없는 DID 비율(15%)만큼 타임아웃 대기
-  var estSec = (list.length * (40 + to * 0.15)) / 1000;
+  /* DID 하나당 대략 45ms + 응답 없는 DID(15%)의 타임아웃·정리 대기 */
+  var estSec = (list.length * (45 + to * 0.15 + 30)) / 1000;
   var el = $('#scan-est');
   if (el) {
     el.innerHTML = '스캔 대상 <b>' + list.length + '개</b> · 예상 ' + fmtDur(estSec) + ' (응답이 빨리 오면 더 짧습니다)';
@@ -1748,6 +2071,11 @@ async function startScan(list) {
   scan.total = list.length;
   scan.done = 0;
   scan.startedAt = Date.now();
+  scan.hits = 0;
+  scan.timeouts = 0;
+  scan.echoMiss = 0;
+  scan.truncated = 0;
+  if (!$('#chk-append').checked) { scan.neg = 0; scan.negList = []; scan.negMap = {}; }
   var to = parseInt($('#scan-timeout').value, 10) || 400;
 
   $('#btn-scan').disabled = true;
@@ -1773,7 +2101,23 @@ async function startScan(list) {
         addScanResult(did, r.pos[j].ecu, r.pos[j].data);
         hits += 1;
       }
-      logBox.add('ok', did + ' ← ' + spacedHex(r.pos[0].data).slice(0, 44));
+      var vtxt = didValueText(did, r.pos[0].data);
+      logBox.add('ok', did + ' ← ' + spacedHex(r.pos[0].data).slice(0, 40) + (vtxt ? '  [' + vtxt + ']' : ''));
+    } else if (r.neg.length) {
+      addNrc(did, r.neg[0].ecu, r.neg[0].nrc);
+      logBox.add('err', did + ' ← NRC ' + nrcText(r.neg[0].nrc));
+    } else {
+      scan.timeouts += 1;
+      if (r.echoMiss) {
+        scan.echoMiss += r.echoMiss;
+        logBox.add('info', did + ' ← 다른 DID 에코 ' + r.echoMiss + '건 (버림)');
+      } else {
+        logBox.add('info', did + ' ← 무응답 (' + r.status + ')');
+      }
+    }
+    if (r.dropped) {
+      scan.truncated += 1;
+      logBox.add('info', did + ' ← 프레임 미완성 ' + r.dropped + '건 — 버림');
     }
     if (k % 6 === 0 || r.pos.length) { renderScan(); }
     updateScanProgress();
@@ -1786,8 +2130,9 @@ async function startScan(list) {
   updateChips();
   renderScan();
   updateScanProgress();
-  logBox.add('ok', 'DID 스캔 종료: ' + scan.done + '/' + scan.total + ' 조회 · 이번 응답 ' + hits + '건 · 누적 ' + scan.results.length + '건');
-  toast('스캔 완료 · 응답 ' + hits + '건', hits ? 'ok' : 'warn');
+  logBox.add('ok', 'DID 스캔 종료: ' + scan.done + '/' + scan.total + ' 조회 · 이번 응답 ' + hits +
+    '건 · NRC ' + scan.neg + '건 · 무응답 ' + scan.timeouts + '건 · 누적 ' + scan.results.length + '건');
+  toast('스캔 완료 · 응답 ' + hits + '건' + (scan.neg ? ' / NRC ' + scan.neg + '건' : ''), hits ? 'ok' : 'warn');
 }
 
 function scanText() {
@@ -1798,7 +2143,7 @@ function scanText() {
     '# 차량: 2021 G32 620d (B47)',
     '# 어댑터: ' + state.adapter,
     '# 대상: ' + TARGETS[state.target].label + ' / 헤더 ' + (state.headers ? 'ON' : 'OFF') + ' / 공백 ' + (state.spaces ? 'ON' : 'OFF'),
-    '# 조회 ' + state.scanDids + '개 · 응답 ' + rows.length + '건',
+    '# 조회 ' + state.scanDids + '개 · 응답 ' + rows.length + '건 · NRC ' + scan.neg + '건 · 무응답 ' + scan.timeouts + '건',
     '# DID | ECU | LEN | DATA(HEX) | ASCII'
   ];
   for (var i = 0; i < rows.length; i++) {
@@ -1836,15 +2181,19 @@ async function readOneDid() {
         var u8 = r.pos[i].data;
         lines.push('[' + (r.pos[i].ecu || '—') + '] ' + spacedHex(u8) + '   | ' + asciiOf(u8));
       }
+      var vtxt = didValueText(raw, r.pos[0].data);
+      if (vtxt) { lines.push('값: ' + vtxt + '  (' + (DID_LABEL[raw] || '') + ')'); }
       out.innerHTML = lines.map(function (s) { return esc(s); }).join('<br>');
       addScanResult(raw, r.pos[0].ecu, r.pos[0].data);
       renderScan();
       toast(raw + ' 응답 ' + r.pos.length + '건', 'ok');
     } else if (r.neg.length) {
+      addNrc(raw, r.neg[0].ecu, r.neg[0].nrc);
+      renderScan();
       out.textContent = '부정 응답 — ' + nrcText(r.neg[0].nrc);
       toast('부정 응답: ' + nrcText(r.neg[0].nrc), 'warn');
     } else {
-      out.textContent = '응답 없음 (' + r.status + ')';
+      out.textContent = '응답 없음 (' + r.status + ')' + (r.echoMiss ? ' · 다른 DID 에코 ' + r.echoMiss + '건 버림' : '');
       toast('응답 없음', 'warn');
     }
   } catch (e) {
@@ -1883,13 +2232,10 @@ function renderMonitor() {
   var items = [
     ['init', '어댑터 초기화 (ATZ ~ ATSP6)'],
     ['vin', 'VIN · 배터리 전압 확인'],
-    ['dtc', '고장코드 조회 (03 + 19 02 FF)'],
-    ['id', '표준 식별자 스캔 (F180–F1FF)'],
-    ['m40', '측정 블록 4000–40FF'],
-    ['m41', '측정 블록 4100–41FF'],
-    ['m58', '측정 블록 5800–58FF'],
-    ['d0', 'D000–D0FF']
+    ['dtc', '고장코드 조회 (03 + 19 02 FF)']
   ];
+  var presets = presetList();
+  for (var p = 0; p < presets.length; p++) { items.push([presets[p].key, presets[p].label]); }
   var html = [];
   var done = 0;
   for (var i = 0; i < items.length; i++) {
@@ -1981,7 +2327,7 @@ function initUi() {
   $('#did-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { readOneDid(); } });
 
   // 빠른 DID 칩
-  var quick = ['F190', 'F18C', 'F187', 'F188', 'F191', 'F195', 'F197'];
+  var quick = ['44BE', '44BD', '44BF', '44F8', '434A', '5869', '5899', '40B5', 'F190', 'F18C'];
   $('#quick-dids').innerHTML = quick.map(function (d) {
     return '<button class="didchip" type="button" data-did="' + d + '">' + d + (DID_LABEL[d] ? ' <span class="dim">' + esc(DID_LABEL[d]) + '</span>' : '') + '</button>';
   }).join('');
@@ -1993,7 +2339,7 @@ function initUi() {
   });
 
   // 콘솔
-  var quickCmds = ['ATI', 'ATDP', 'ATRV', 'ATSP6', 'ATSP0', 'ATE0', 'ATE1', 'ATH1', 'ATH0', 'ATS0', 'ATS1', 'ATR0', 'ATZ', '0902', '03', '1902FF', '22F190', '22F18C'];
+  var quickCmds = ['ATI', 'ATDP', 'ATRV', 'ATSP6', 'ATSP0', 'ATE0', 'ATE1', 'ATH1', 'ATH0', 'ATS0', 'ATS1', 'ATR0', 'ATZ', '0902', '03', '1902FF', '22F190', '2244BE', '225869'];
   $('#quick').innerHTML = quickCmds.map(function (c) {
     return '<button class="didchip" type="button" data-cmd="' + esc(c) + '">' + esc(c) + '</button>';
   }).join('');
