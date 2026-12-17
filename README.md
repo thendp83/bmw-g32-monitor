@@ -104,7 +104,7 @@ Web Bluetooth는 **https** 또는 **localhost**에서만 동작합니다.
 
 ```bash
 python3 tests/test_dashboard.py            # 109개 — 대시보드 파싱·수식·표시 문자열
-python3 tests/test_battery_registration.py # 66개 — 배터리 교체 등록 로직·확인 절차
+python3 tests/test_battery_registration.py # 67개 — 배터리 교체 등록 로직·확인 절차
 ```
 
 기대값: Soot 측정 16.0 g / 시뮬 29.4 g, Ash 9.22 g, 차압 4.99 hPa, 재생 후 168.5 km,

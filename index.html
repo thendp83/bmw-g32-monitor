@@ -3260,14 +3260,14 @@ async function batteryRegister() {
     say('info', '교체 이력(전) 40AA ' + (before ? spacedHex(Uint8Array.from(before)) : '읽지 못함'));
 
     /* 2) 기본 세션에서 먼저 시도 */
-    var res = await send(REG.req, { timeout: 4000 });
+    var res = await send(obdCmd(REG.req), { timeout: 4000 });
     verdict = regInterpret(regRead(res.text), false);
     say(verdict.verdict === 'success' ? 'ok' : 'info', '1차 응답 — ' + verdict.msg);
 
     /* 3) 0x78(처리 중)이면 결과를 한 번 더 묻는다 */
     if (verdict.verdict === 'wait') {
       await sleep(800);
-      var fin = await send(REG.resultReq, { timeout: 4000 });
+      var fin = await send(obdCmd(REG.resultReq), { timeout: 4000 });
       verdict = regInterpret(regRead(fin.text), false);
       say(verdict.verdict === 'success' ? 'ok' : 'info', '처리 결과(31 03) — ' + verdict.msg);
     }
@@ -3275,10 +3275,10 @@ async function batteryRegister() {
     /* 4) 세션 때문에 거절됐으면 확장 세션에서 1회만 재시도 */
     if (verdict.verdict === 'extended') {
       say('info', '확장 세션(10 03)을 열고 한 번 더 시도합니다');
-      var s1 = await send(REG.extSession, { timeout: 2500 });
+      var s1 = await send(obdCmd(REG.extSession), { timeout: 2500 });
       extOpened = true;
       say('info', '10 03 → ' + shortLine(s1.text, 60));
-      var res2 = await send(REG.req, { timeout: 4000 });
+      var res2 = await send(obdCmd(REG.req), { timeout: 4000 });
       verdict = regInterpret(regRead(res2.text), true);
       say(verdict.verdict === 'success' ? 'ok' : 'err', '확장 세션 응답 — ' + verdict.msg);
     }
@@ -3290,7 +3290,7 @@ async function batteryRegister() {
   /* 5) 확장 세션을 열었으면 반드시 기본 세션으로 돌려둔다 */
   if (extOpened) {
     try {
-      var back = await send(REG.defSession, { timeout: 2500 });
+      var back = await send(obdCmd(REG.defSession), { timeout: 2500 });
       say('info', '기본 세션(10 01) 복귀 → ' + shortLine(back.text, 60));
     } catch (e2) {
       say('err', '기본 세션 복귀 실패 — 시동을 껐다 켜면 기본 세션으로 돌아갑니다');

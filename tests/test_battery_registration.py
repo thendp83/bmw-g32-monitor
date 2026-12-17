@@ -265,6 +265,7 @@ def main():
     c.true('확인 체크 문구', '코딩)을 완료했습니다' in html)
     c.true('모달→실행 연결', 'btn-bat-reg-go' in html and 'batteryRegister' in html)
     c.true('기본 세션 복귀 코드', 'REG.defSession' in html)
+    c.eq('루틴 명령은 대상 접두(obdCmd)를 거친다', bool(re.search(r'send\(REG\.', html)), False)
     c.true('성공 후 40AA·40A9 재조회', "verifyDids: ['40AA', '40A9']" in html)
 
     print('\n통과 %d · 실패 %d' % (c.pass_, c.fail))
