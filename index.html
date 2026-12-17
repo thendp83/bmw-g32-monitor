@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#080c11">
-<meta name="description" content="BMW G32 620d (B47) · vLinker BM 4.0 Web Bluetooth 진단 콘솔 — DPF·배터리·엔진 실시간 대시보드 (읽기 전용)">
+<meta name="description" content="BMW G32 620d (B47) · vLinker BM 4.0 Web Bluetooth 진단 콘솔 — DPF·배터리·엔진 실시간 대시보드와 배터리 교체 등록(31 01 F030)">
 <title>G32 620d 진단 콘솔 · 2단계 대시보드</title>
 <style>
   :root{
@@ -287,6 +287,46 @@
   .fill.bad{background:linear-gradient(90deg,#b03a3a,#f87171)}
   .dash-foot{max-width:1180px;margin:14px auto 0;padding:0 16px;font-size:11.5px;color:#54697f;line-height:1.6}
 
+  /* ---------- 배터리 교체 등록 (이 화면의 유일한 쓰기 동작) ---------- */
+  .reg-box{
+    display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;
+    margin-top:13px;padding:11px 12px;border:1px dashed #5e2323;border-radius:12px;background:#170f10;
+  }
+  .reg-box .rt{flex:1 1 210px;min-width:0}
+  .reg-box .rt b{font-size:12.5px;letter-spacing:.2px;color:#fecaca}
+  .reg-box .rt .tagm{
+    font-size:10px;font-weight:800;letter-spacing:.4px;color:#fecaca;
+    background:#2a1212;border:1px solid #5e2323;padding:2px 6px;border-radius:6px;margin-left:6px;
+  }
+  .reg-box .rt p{margin:4px 0 0;font-size:11.5px;color:#c9a6a6;line-height:1.45}
+  .reg-status{margin-top:7px;font-size:11.5px;color:var(--dim2);line-height:1.45;word-break:break-all}
+  .reg-status.ok{color:#a7f3d0}
+  .reg-status.warn{color:#fde9b8}
+  .reg-status.bad{color:#fecaca}
+
+  /* 확인 모달 — iOS/Bluefy 인앱 웹뷰에서 window.confirm 이 죽는 경우가 있어 직접 그린다 */
+  .modal{
+    position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:16px;
+    background:rgba(3,6,10,.8);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  }
+  .modal.show{display:flex}
+  .modal-card{
+    width:100%;max-width:520px;max-height:88vh;overflow:auto;
+    background:linear-gradient(180deg,#151d27,#101821);
+    border:1px solid #5e2323;border-radius:16px;padding:18px;
+    box-shadow:0 22px 60px rgba(0,0,0,.65);animation:fade .16s ease;
+  }
+  .modal-card h2{margin:0 0 8px;font-size:16.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .modal-card h2 .tagm{font-size:10.5px;font-weight:800;letter-spacing:.4px;color:#fecaca;background:#2a1212;border:1px solid #5e2323;padding:2px 7px;border-radius:6px}
+  .modal-card ol{margin:12px 0 0;padding-left:21px;font-size:13px;line-height:1.6;color:#dbe4ee}
+  .modal-card ol li{margin-bottom:7px}
+  .modal-card ol li b{color:#fecaca}
+  .modal-card .chk{margin-top:14px;align-items:flex-start;font-size:13px;line-height:1.45;color:#dbe4ee}
+  .modal-card .chk input{margin-top:2px}
+  .modal-note{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.55;word-break:break-all}
+  .modal-foot{display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .modal-foot .btn{flex:1 1 120px}
+
   @media (max-width:560px){
     .big{font-size:44px}
     .brand p{display:none}
@@ -308,7 +348,7 @@
       <div class="logo">G32</div>
       <div>
         <h1>620d 진단 콘솔</h1>
-        <p>BMW G32 620d (B47) · vLinker BM 4.0 · DPF·배터리 대시보드 · 읽기 전용</p>
+        <p>BMW G32 620d (B47) · vLinker BM 4.0 · DPF·배터리 대시보드 + 교체 등록</p>
       </div>
     </div>
     <div class="chips">
@@ -520,6 +560,15 @@
         <div class="dkv"><div class="k">내부저항 40AB</div><div class="v" id="bat-res">—<small>mΩ</small></div><div class="dsub" id="bat-res-sub"></div></div>
         <div class="dkv wide"><div class="k">암전류 40AE</div><div class="v" id="bat-quiet">—<small>mA</small></div><div class="dsub" id="bat-quiet-sub"></div></div>
       </div>
+
+      <div class="reg-box">
+        <div class="rt">
+          <b>배터리 교체 등록 <span class="tagm">쓰기 · 31 01 F030</span></b>
+          <p>이 화면의 <b>유일한 쓰기 동작</b>입니다. 새 배터리로 <b>실제 교체를 마친 뒤</b>에만 실행하세요.</p>
+          <div class="reg-status mono" id="bat-reg-status">아직 등록하지 않음</div>
+        </div>
+        <button class="btn danger sm" id="btn-bat-reg" type="button">배터리 교체 등록</button>
+      </div>
     </div>
 
     <!-- ---------- 엔진 ---------- -->
@@ -555,7 +604,7 @@
 
     <div class="card" style="grid-column:1/-1">
       <h2>이 화면이 읽는 것</h2>
-      <p class="sub" style="margin-bottom:10px">BMW DDE <span class="mono">6F1 → 612 (ATCEA 12)</span> 기준으로 <b>27개 DID만</b> 순차 조회합니다(보통 1~2초). 읽기 전용 <span class="mono">22 XX XX</span>뿐이고, 응답 에코(<span class="mono">62 XX XX</span>)가 요청한 DID와 일치하는 값만 표시합니다.</p>
+      <p class="sub" style="margin-bottom:10px">BMW DDE <span class="mono">6F1 → 612 (ATCEA 12)</span> 기준으로 <b>27개 DID만</b> 순차 조회합니다(보통 1~2초). 27개는 읽기 전용 <span class="mono">22 XX XX</span>뿐이고, 응답 에코(<span class="mono">62 XX XX</span>)가 요청한 DID와 일치하는 값만 표시합니다. 이 화면에서 ECU로 값을 보내는 곳은 배터리 카드의 <b>[배터리 교체 등록]</b>(<span class="mono">31 01 F0 30</span>) <b>한 곳뿐</b>입니다.</p>
       <div class="note">
         <b>해석 기준</b> — 검댕 배지: 20 g 미만 여유, 20~27 g 보통, 27 g 이상 재생 임박. SoH는 ECU 품질값(<span class="mono">589A</span>)이 0이면 <b>(참고값)</b>으로 표시합니다. <span class="mono">40AC</span>(실측 용량)는 배율 불일치로 뺐습니다.
         정비 판단은 BMW ISTA 등 공식 진단기로 확인하세요.
@@ -787,9 +836,29 @@
 </section>
 
 <footer>
-  G32 620d 진단 콘솔 · 2단계 DPF·배터리 대시보드 (읽기 전용) · 단일 HTML · 외부 라이브러리 없음<br>
+  G32 620d 진단 콘솔 · 2단계 DPF·배터리 대시보드 + 배터리 교체 등록(쓰기 1개) · 단일 HTML · 외부 라이브러리 없음<br>
   이 화면의 값은 참고용입니다. 정비 판단은 BMW ISTA 등 공식 진단기로 확인하세요.
 </footer>
+
+<!-- 배터리 교체 등록 확인 모달 (window.confirm 대신 페이지 안에서 확인) -->
+<div class="modal" id="modal-bat-reg" role="dialog" aria-modal="true" aria-labelledby="modal-bat-reg-title" aria-hidden="true">
+  <div class="modal-card">
+    <h2 id="modal-bat-reg-title">배터리 교체 등록 <span class="tagm">31 01 F030</span></h2>
+    <div class="note bad"><b>ECU(DDE)에 기록을 남기는 되돌릴 수 없는 쓰기 작업</b>입니다. 아직 교체 전이면 취소하세요.</div>
+    <ol>
+      <li><b>실제로 새 배터리를 장착한 뒤에만</b> 실행하세요. 지금 배터리 상태를 “새 배터리”로 다시 잡아 버립니다.</li>
+      <li>용량이 바뀌었다면(예: 90Ah → <b>105Ah</b>) 비머코드(BimmerCode)에서 <b>용량 코딩을 먼저 끝낸 뒤</b> 실행하세요. 등록은 코딩된 값을 기준으로 이력을 남깁니다.</li>
+      <li>시동은 끄고 <b>진단모드</b>(브레이크 없이 스타트 버튼 3번) 또는 <b>키 ON</b> 상태에서 실행하세요. 주행·충전 중에는 실행하지 마세요.</li>
+    </ol>
+    <label class="chk" for="chk-bat-reg"><input type="checkbox" id="chk-bat-reg"> 새 배터리 장착(및 필요 시 105Ah 코딩)을 완료했습니다</label>
+    <div class="modal-note" id="bat-reg-modal-note">실행하면 <span class="mono">31 01 F0 30</span>을 보내고, 성공하면 <span class="mono">40AA</span>·<span class="mono">40A9</span>를 다시 읽어 화면을 갱신합니다.</div>
+    <div class="modal-note" id="bat-reg-block" style="display:none;color:#fde9b8"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btn-bat-reg-cancel" type="button">취소</button>
+      <button class="btn danger" id="btn-bat-reg-go" type="button" disabled>실행</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -1497,6 +1566,154 @@ function dashModel(values) {
   return { dpf: dpf, battery: battery, engine: engine };
 }
 /* ===== @dash:end ===== */
+
+
+/* ===== @reg:start ===== */
+/*
+  배터리 교체 등록 — UDS RoutineControl $31 01 F030 (DDE 6F1 → 612)
+  근거: BMW EDIABAS SGBD D83BX7C0 (Diesel-Elektronik DDE 8.32 SOP, rev 22.010)
+        job STEUERN_BATTERIETAUSCH_REGISTRIEREN = "UDS $31 01 F030 Batterietausch registrieren"
+  이 앱에서 ECU로 값을 보내는 유일한 동작이라, 확인 절차와 판정을 전부 순수 함수로 둔다(테스트 대상).
+*/
+var REG = {
+  req: '3101F030',        /* 31 RoutineControl · 01 startRoutine · F030 교체 등록 */
+  resultReq: '3103F030',  /* 31 03 requestRoutineResults — NRC 0x78 뒤 결과를 물을 때 */
+  extSession: '1003',
+  defSession: '1001',
+  beforeDid: '40AA',
+  verifyDids: ['40AA', '40A9'],
+  retryNrc: [0x7e, 0x7f]  /* 세션 때문에 거절된 경우에만 확장 세션 1회 재시도 */
+};
+
+function regRequestHex() { return REG.req; }
+function regResultRequestHex() { return REG.resultReq; }
+function regFollowup() { return REG.resultReq; }
+
+/* 응답 1건(payload)에서 이 루틴의 결과를 찾는다. 어댑터에 따라 앞에 주소 바이트(F1/12)가 붙어도 허용. */
+function regParsePayload(p) {
+  if (!p || p.length < 3) { return null; }
+  var i, k;
+  for (i = 0; i <= 2 && i + 3 < p.length; i++) {
+    if (p[i] === 0x71 && p[i + 1] === 0x01 && p[i + 2] === 0xf0 && p[i + 3] === 0x30) {
+      return { kind: 'pos', off: i, extra: Array.prototype.slice.call(p, i + 4) };
+    }
+  }
+  for (k = 0; k <= 2 && k + 2 < p.length; k++) {
+    if (p[k] === 0x7f && p[k + 1] === 0x31) {
+      return { kind: 'neg', off: k, nrc: p[k + 2] };
+    }
+  }
+  return null;
+}
+
+/* 메시지 묶음 → { pos, neg, pending, other } */
+function regParseMsgs(msgs) {
+  var out = { pos: null, neg: null, pending: false, other: 0 };
+  for (var i = 0; i < (msgs || []).length; i++) {
+    var r = regParsePayload(msgs[i] && msgs[i].payload);
+    if (!r) { out.other += 1; continue; }
+    if (r.kind === 'pos') { if (!out.pos) { out.pos = r; } }
+    else if (r.nrc === 0x78) { out.pending = true; }
+    else if (!out.neg) { out.neg = r; }
+  }
+  return out;
+}
+
+var REG_NRC = {
+  0x10: 'ECU가 일반 사유로 거절했습니다. 시동 상태를 확인하고 다시 시도하세요.',
+  0x11: '이 ECU(DDE)는 31 루틴 서비스를 지원하지 않습니다. 배터리 등록이 BDC(40) 쪽에 있을 수 있으니 ISTA로 확인하세요.',
+  0x12: '이 ECU가 루틴 ID F030을 모릅니다. DDE 소프트웨어 버전이 다를 수 있습니다.',
+  0x13: '요청 길이가 맞지 않습니다(31 01 F0 30 = 4 byte).',
+  0x22: '실행 조건이 맞지 않습니다. 시동을 끄고 진단모드(브레이크 없이 스타트 3번) 또는 키 ON에서 다시 실행하세요.',
+  0x24: '요청 순서가 맞지 않습니다. 화면을 새로 고친 뒤 다시 실행하세요.',
+  0x31: '요청 범위를 벗어났습니다. 이 DDE에 등록 루틴이 없을 수 있습니다.',
+  0x33: '보안 접근이 필요합니다. 이 앱만으로는 실행할 수 없고 ISTA·BimmerLink 같은 도구가 필요합니다.',
+  0x72: 'ECU가 기록을 거절했습니다(프로그래밍 실패). 배터리·전원 상태를 확인하세요.',
+  0x78: 'ECU가 처리 중입니다. 잠시 뒤 결과를 다시 물어봅니다.',
+  0x7e: '현재 세션에서는 이 서브펑션이 허용되지 않습니다.',
+  0x7f: '현재 세션에서는 이 서비스가 허용되지 않습니다.'
+};
+
+function regNrcHint(n) {
+  return REG_NRC[n] || ('알 수 없는 부정 응답입니다 (NRC 0x' + hex2(n) + ').');
+}
+
+/* 응답 판정 → { verdict: success|wait|extended|fail|none, nrc, msg } */
+function regInterpret(parsed, triedExtended) {
+  var p = parsed || {};
+  if (p.pos) {
+    var ex = (p.pos.extra && p.pos.extra.length) ? (' ' + spacedHex(Uint8Array.from(p.pos.extra))) : '';
+    return { verdict: 'success', nrc: null, msg: '교체 등록 성공 (71 01 F0 30' + ex + ')' };
+  }
+  if (p.neg) {
+    var n = p.neg.nrc;
+    if (n === 0x78) {
+      return { verdict: 'wait', nrc: n, msg: 'ECU가 처리 중(0x78) — 결과를 다시 확인합니다' };
+    }
+    if (!triedExtended && REG.retryNrc.indexOf(n) >= 0) {
+      return {
+        verdict: 'extended', nrc: n,
+        msg: '현재 세션에서 거절(NRC 0x' + hex2(n) + ') — 확장 세션(10 03)에서 한 번 더 시도합니다'
+      };
+    }
+    var hint = regNrcHint(n);
+    if (triedExtended && REG.retryNrc.indexOf(n) >= 0) { hint = '확장 세션에서도 거절되었습니다. ' + hint; }
+    return { verdict: 'fail', nrc: n, msg: '실행 거절 (NRC 0x' + hex2(n) + ') — ' + hint };
+  }
+  if (p.pending) {
+    return { verdict: 'wait', nrc: 0x78, msg: 'ECU가 처리 중(0x78) — 결과를 다시 확인합니다' };
+  }
+  return { verdict: 'none', nrc: null, msg: '응답이 없습니다. 시동·키 상태와 vLinker 연결을 확인하고 다시 실행하세요.' };
+}
+
+/* 실행 전 확인 → 막아야 하면 이유 문자열, 통과하면 '' */
+function regBlockReason(o) {
+  var s = o || {};
+  if (s.running) { return '이미 실행 중입니다'; }
+  if (!s.connected) { return 'vLinker에 먼저 연결하세요'; }
+  if (!s.initialized) { return '초기화 시퀀스를 먼저 실행하세요'; }
+  if (!s.confirmed) { return '확인 체크박스를 먼저 선택하세요'; }
+  return '';
+}
+
+/* 등록 전/후 40AA(교체 이력) 비교 */
+function regVerify(before, after) {
+  var a = decode40AA(after);
+  if (!a) {
+    return {
+      checked: false, changed: null, from: null, to: null,
+      text: '교체 이력(40AA)을 다시 읽지 못했습니다 — 반영 여부는 로그로 확인하세요'
+    };
+  }
+  var b = decode40AA(before);
+  if (!b) {
+    return { checked: false, changed: null, from: null, to: a.count, text: '교체 이력 ' + a.count + '회 (이전 값을 읽지 못해 비교 불가)' };
+  }
+  var changed = a.count !== b.count;
+  return {
+    checked: true, changed: changed, from: b.count, to: a.count,
+    text: '교체 이력 ' + b.count + '회 → ' + a.count + '회' + (changed ? ' (기록됨)' : ' (변화 없음 — 반영되지 않았을 수 있음)')
+  };
+}
+
+/* 판정 + 재확인 → 카드에 남길 { cls, text } */
+function regOutcomeModel(verdict, verify) {
+  var v = verdict || {};
+  if (v.verdict === 'success') {
+    if (verify && verify.checked && verify.changed === false) {
+      return { cls: 'warn', text: '등록 성공 응답 · ' + verify.text + ' — 다시 확인해 보세요' };
+    }
+    if (verify && verify.checked) {
+      return { cls: 'ok', text: '등록 성공 · ' + verify.text };
+    }
+    return { cls: 'warn', text: '등록 성공 응답 · ' + ((verify && verify.text) || '이력 재확인 실패') };
+  }
+  if (v.verdict === 'wait') { return { cls: 'warn', text: '확인 필요 · ' + (v.msg || '응답 대기') }; }
+  if (v.verdict === 'fail') { return { cls: 'bad', text: '등록 실패 · ' + (v.msg || '부정 응답') }; }
+  if (v.verdict === 'error') { return { cls: 'bad', text: '실행 중 오류 · ' + (v.msg || '통신 오류') }; }
+  return { cls: 'bad', text: '실행되지 않음 · ' + (v.msg || '응답 없음') };
+}
+/* ===== @reg:end ===== */
 
 var NRC = {
   0x10: '일반 거절', 0x11: '서비스 미지원', 0x12: '서브펑션 미지원', 0x13: '길이 오류',
@@ -2712,6 +2929,9 @@ function renderDashboard() {
   paintVal('eng-oil', e.oilText, '°C');
   paintVal('eng-amb', e.ambientText, '°C');
   paintVal('eng-odo', e.odoText, 'km');
+
+  /* ---------- 배터리 교체 등록 상태 ---------- */
+  renderRegStatus();
 }
 
 function renderDashMeta() {
@@ -2905,6 +3125,200 @@ function loadDashSample() {
 
 
 /* =========================================================================
+   7-2. 배터리 교체 등록 (쓰기 · 31 01 F030)
+   버튼 → 확인 모달 → 체크 + 실행 → 2단계 확인을 모두 통과해야 전송한다.
+   ========================================================================= */
+var reg = { running: false, done: false, last: null };
+
+var REG_NOTE_DEFAULT =
+  '실행하면 <span class="mono">31 01 F0 30</span>을 보내고, 성공하면 ' +
+  '<span class="mono">40AA</span>·<span class="mono">40A9</span>를 다시 읽어 화면을 갱신합니다.';
+
+function renderRegStatus() {
+  var el = document.getElementById('bat-reg-status');
+  if (!el) { return; }
+  if (reg.last) {
+    el.textContent = reg.last.text;
+    el.className = 'reg-status mono ' + (reg.last.cls || '');
+    return;
+  }
+  var baa = decode40AA(dash.values['40AA']);
+  el.textContent = baa ? ('교체 이력 ' + baa.count + '회 (마지막으로 읽은 값)') : '아직 등록하지 않음';
+  el.className = 'reg-status mono';
+}
+
+function regModalOpen() {
+  var m = document.getElementById('modal-bat-reg');
+  if (!m) { return; }
+  reg.done = false;
+  var chk = document.getElementById('chk-bat-reg');
+  if (chk) { chk.checked = false; }
+  var go = document.getElementById('btn-bat-reg-go');
+  if (go) { go.textContent = '실행'; }
+  var cancel = document.getElementById('btn-bat-reg-cancel');
+  if (cancel) { cancel.style.display = ''; cancel.disabled = false; }
+  var note = document.getElementById('bat-reg-modal-note');
+  if (note) { note.innerHTML = REG_NOTE_DEFAULT; }
+  regSyncGo();
+  m.classList.add('show');
+  m.setAttribute('aria-hidden', 'false');
+  logBox.add('info', '[교체등록] 확인 창 열림 · 아직 아무것도 보내지 않았습니다');
+}
+
+/* [실행] 버튼 활성 조건 = 연결 + 초기화 + 체크박스 (차단 사유는 모달 상단 문구로) */
+function regSyncGo() {
+  var go = document.getElementById('btn-bat-reg-go');
+  if (!go) { return; }
+  if (reg.done) { go.disabled = false; return; }
+  var chk = document.getElementById('chk-bat-reg');
+  var why = regBlockReason({
+    connected: state.connected,
+    initialized: state.initialized,
+    confirmed: !!(chk && chk.checked),
+    running: reg.running
+  });
+  go.disabled = !!why;
+  var hint = document.getElementById('bat-reg-block');
+  if (hint) {
+    hint.textContent = why || '';
+    hint.style.display = why ? '' : 'none';
+  }
+}
+
+function regModalClose() {
+  var m = document.getElementById('modal-bat-reg');
+  if (!m) { return; }
+  m.classList.remove('show');
+  m.setAttribute('aria-hidden', 'true');
+  reg.done = false;
+  renderRegStatus();
+}
+
+/* 응답 텍스트 → 루틴 결과 파싱 (parseMessages 경로를 그대로 쓴다) */
+function regRead(text) {
+  var msgs = parseMessages(text, { headers: state.headers, hdrLen: state.protocol29 ? 8 : 3 });
+  return regParseMsgs(msgs);
+}
+
+/* 등록 성공 뒤 40AA·40A9 재조회 → 대시보드 갱신 */
+async function regVerifyAndRefresh(before) {
+  var after = null;
+  try {
+    var a = await readDidRaw(REG.verifyDids[0], 900);
+    if (a.pos.length) {
+      after = Array.prototype.slice.call(a.pos[0].data);
+      dash.values[REG.verifyDids[0]] = after;
+    }
+    var c = await readDidRaw(REG.verifyDids[1], 900);
+    if (c.pos.length) { dash.values[REG.verifyDids[1]] = Array.prototype.slice.call(c.pos[0].data); }
+  } catch (e) {
+    logBox.add('err', '[교체등록] 재조회 실패: ' + ((e && e.message) || e));
+  }
+  renderDashboard();
+  await readDashboard({ auto: true });
+  return regVerify(before, after);
+}
+
+async function batteryRegister() {
+  var chk = document.getElementById('chk-bat-reg');
+  var why = regBlockReason({
+    connected: state.connected,
+    initialized: state.initialized,
+    confirmed: !!(chk && chk.checked),
+    running: reg.running
+  });
+  if (why) { toast(why, 'warn'); return; }
+
+  reg.running = true;
+  reg.done = false;
+  var go = document.getElementById('btn-bat-reg-go');
+  var cancel = document.getElementById('btn-bat-reg-cancel');
+  var note = document.getElementById('bat-reg-modal-note');
+  if (go) { go.disabled = true; go.textContent = '실행 중…'; }
+  if (cancel) { cancel.disabled = true; }
+  var hint = document.getElementById('bat-reg-block');
+  if (hint) { hint.style.display = 'none'; hint.textContent = ''; }
+  if (note) { note.textContent = '전송 중입니다. 이 창을 닫지 마세요.'; }
+
+  var say = function (k, s) { logBox.add(k, '[교체등록] ' + s); };
+  dashAuto(false);
+  say('info', '실행 · ' + REG.req + ' (BMW DDE 6F1 → 612) · 시동 OFF/진단모드 권장');
+
+  var verdict = { verdict: 'none', msg: '시작하지 못했습니다' };
+  var before = null, extOpened = false;
+
+  try {
+    await dashEnsureDde();
+
+    /* 1) 이전 교체 이력 (읽기 전용) */
+    var pre = await readDidRaw(REG.beforeDid, 900);
+    if (pre.pos.length) {
+      before = Array.prototype.slice.call(pre.pos[0].data);
+      dash.values[REG.beforeDid] = before;
+    }
+    say('info', '교체 이력(전) 40AA ' + (before ? spacedHex(Uint8Array.from(before)) : '읽지 못함'));
+
+    /* 2) 기본 세션에서 먼저 시도 */
+    var res = await send(REG.req, { timeout: 4000 });
+    verdict = regInterpret(regRead(res.text), false);
+    say(verdict.verdict === 'success' ? 'ok' : 'info', '1차 응답 — ' + verdict.msg);
+
+    /* 3) 0x78(처리 중)이면 결과를 한 번 더 묻는다 */
+    if (verdict.verdict === 'wait') {
+      await sleep(800);
+      var fin = await send(REG.resultReq, { timeout: 4000 });
+      verdict = regInterpret(regRead(fin.text), false);
+      say(verdict.verdict === 'success' ? 'ok' : 'info', '처리 결과(31 03) — ' + verdict.msg);
+    }
+
+    /* 4) 세션 때문에 거절됐으면 확장 세션에서 1회만 재시도 */
+    if (verdict.verdict === 'extended') {
+      say('info', '확장 세션(10 03)을 열고 한 번 더 시도합니다');
+      var s1 = await send(REG.extSession, { timeout: 2500 });
+      extOpened = true;
+      say('info', '10 03 → ' + shortLine(s1.text, 60));
+      var res2 = await send(REG.req, { timeout: 4000 });
+      verdict = regInterpret(regRead(res2.text), true);
+      say(verdict.verdict === 'success' ? 'ok' : 'err', '확장 세션 응답 — ' + verdict.msg);
+    }
+  } catch (e) {
+    verdict = { verdict: 'error', msg: '통신 오류: ' + ((e && e.message) || e) };
+    say('err', verdict.msg);
+  }
+
+  /* 5) 확장 세션을 열었으면 반드시 기본 세션으로 돌려둔다 */
+  if (extOpened) {
+    try {
+      var back = await send(REG.defSession, { timeout: 2500 });
+      say('info', '기본 세션(10 01) 복귀 → ' + shortLine(back.text, 60));
+    } catch (e2) {
+      say('err', '기본 세션 복귀 실패 — 시동을 껐다 켜면 기본 세션으로 돌아갑니다');
+    }
+  }
+
+  /* 6) 성공이면 40AA·40A9를 다시 읽어 화면을 바로 갱신 */
+  var verify = null;
+  if (verdict.verdict === 'success') {
+    verify = await regVerifyAndRefresh(before);
+    say(verify.changed ? 'ok' : 'info', verify.text + ' · 40AA·40A9·대시보드 갱신');
+  }
+
+  var model = regOutcomeModel(verdict, verify);
+  reg.running = false;
+  reg.done = true;
+  reg.last = { cls: model.cls, text: hhmmss(new Date()) + ' ' + model.text };
+  if (go) { go.disabled = false; go.textContent = '닫기'; }
+  if (cancel) { cancel.style.display = 'none'; cancel.disabled = false; }
+  if (note) {
+    note.textContent = model.text + ' — 아래 [닫기]를 누르세요.';
+  }
+  renderRegStatus();
+  toast(model.text, model.cls === 'ok' ? 'ok' : (model.cls === 'warn' ? 'warn' : 'bad'));
+  say(model.cls === 'ok' ? 'ok' : 'err', '결과 — ' + model.text);
+}
+
+
+/* =========================================================================
    8. 화면 상태 · 모니터
    ========================================================================= */
 function updateChips(cls, text) {
@@ -3089,6 +3503,33 @@ function initUi() {
   $('#btn-dash-sample').addEventListener('click', loadDashSample);
   $('#chk-dash-auto').addEventListener('change', function (e) { dashAuto(e.target.checked); });
 
+  // 배터리 교체 등록 (쓰기) — 버튼 → 모달 → 체크 + 실행
+  $('#btn-bat-reg').addEventListener('click', function () {
+    if (reg.running) { toast('이미 실행 중입니다', 'warn'); return; }
+    if (dash.running) { toast('대시보드를 읽는 중입니다 · 잠시 뒤 다시 눌러 주세요', 'warn'); return; }
+    regModalOpen();
+  });
+  $('#btn-bat-reg-cancel').addEventListener('click', function () {
+    if (reg.running) { return; }
+    regModalClose();
+    logBox.add('info', '[교체등록] 취소 — 아무것도 보내지 않았습니다');
+  });
+  $('#chk-bat-reg').addEventListener('change', function () { regSyncGo(); });
+  $('#btn-bat-reg-go').addEventListener('click', function () {
+    if (reg.done) { regModalClose(); return; }
+    batteryRegister();
+  });
+  (function () {
+    var m = document.getElementById('modal-bat-reg');
+    if (!m) { return; }
+    m.addEventListener('click', function (e) {
+      if (e.target === m && !reg.running) { regModalClose(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && m.classList.contains('show') && !reg.running) { regModalClose(); }
+    });
+  })();
+
   // 초기 화면
   renderInitList();
   renderScan();
@@ -3098,8 +3539,9 @@ function initUi() {
   renderVoltage();
   renderDashboard();
   renderDashMeta();
+  renderRegStatus();
 
-  logBox.add('info', 'G32 620d 진단 콘솔 2단계 · DPF·배터리 대시보드 · 읽기 전용');
+  logBox.add('info', 'G32 620d 진단 콘솔 2단계 · DPF·배터리 대시보드 · 읽기 전용 + 배터리 교체 등록(쓰기 1개)');
   if (!navigator.bluetooth) {
     logBox.add('err', '이 브라우저/환경에서는 Web Bluetooth를 쓸 수 없습니다 (https 필요)');
     $('#btn-connect').disabled = true;
